@@ -1,1 +1,1 @@
-# sgm-refine
+# Lightweight Uncertainty-Aware Refinement of Semi-Global Matching
