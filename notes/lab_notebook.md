@@ -8,3 +8,4 @@
 - Idea: occluded pixels = valid in occ but not in noc. Use as an
   occlusion mask to check uncertainty.
 - Waiting on RC for SSH keys.
+- On KITTI, inputs are image_2/\*_10.png and image_3/\*_10.png, and labels are disp_occ_0/*_10.png.
