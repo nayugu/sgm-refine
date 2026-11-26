@@ -1,0 +1,38 @@
+import numpy as np
+
+ABS_THRESH = 3.0
+REL_THRESH = 0.05
+
+
+def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
+    """Count D1 outliers per image.
+
+    estimated disparity = prediction with gaps filled in (the original used interpolation)
+    for each pixel with a ground truth (a valid pixel) in the image:
+        pixel difference = ground truth at pixel - estimated disparity at pixel
+        outliers = (|pixel difference| > abs_thresh) AND (|pixel difference/ground truth| > rel_thresh)
+    D1 = sum outliers over all images / sum valid pixels over all images
+
+    KITTI 2015 uses abs_thresh = 3.0, and rel_thresh = 0.05, which is what we will use as well.
+
+    Args:
+        d_gt: (B, H, W) ground-truth disparity.
+        d_pred: (B, H, W) predicted disparity. d_pred MUST have holes filled in.
+        gt_mask: (B, H, W) boolean mask marking pixels with a ground truth.
+        abs_thresh: Absolute error threshold in pixels.
+        rel_thresh: Relative error threshold.
+
+
+    Returns:
+        (num_outliers, num_valid): two (B,) int tensors, the number of outlier
+        pixels and of valid pixels in each image. Dataset-level D1 is
+        num_outliers.sum() / num_valid.sum() over all images.
+    """
+
+
+def epe():
+    pass
+
+
+def bad_3():
+    pass
