@@ -34,5 +34,5 @@ def epe():
     pass
 
 
-def bad_3():
+def bad_n():
     pass
