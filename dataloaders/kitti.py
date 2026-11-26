@@ -2,7 +2,7 @@ import numpy as np
 from PIL import Image
 
 
-def load(root:str,id:int,occ:bool=True):
+def load(root: str, id: int, occ: bool = True):
     """
     Parameters:
     - root: path to dataset
@@ -24,6 +24,6 @@ def load(root:str,id:int,occ:bool=True):
     right = np.array(Image.open(f"{root}/image_3/{full_id}_10.png"))
     disp = np.array(Image.open(f"{root}/{folder}/{full_id}_10.png"))
     mask = disp > 0
-    disp = disp.astype("float32")/256
+    disp = disp.astype("float32") / 256
 
     return (left, right, disp, mask)
