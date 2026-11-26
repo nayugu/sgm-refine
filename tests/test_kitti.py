@@ -40,4 +40,4 @@ def test_dtypes(scene):
     assert left.dtype == np.uint8
     assert right.dtype == np.uint8
     assert disp.dtype == np.float32
-    assert mask.dtype == np.bool
+    assert mask.dtype == np.bool_
