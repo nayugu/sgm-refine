@@ -1,4 +1,4 @@
-import numpy as np
+import torch
 
 ABS_THRESH = 3.0
 REL_THRESH = 0.05
@@ -28,6 +28,14 @@ def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
         pixels and of valid pixels in each image. Dataset-level D1 is
         num_outliers.sum() / num_valid.sum() over all images.
     """
+    err = torch.abs(d_gt - d_pred)
+    # At invalid pixels d_gt is 0, so err / d_gt is inf or nan.
+    # That's harmless: the & gt_mask excludes those pixels.
+    outliers = (err > abs_thresh) & (err / torch.abs(d_gt) > rel_thresh) & gt_mask
+
+    num_outliers = torch.sum(outliers, dim=(1, 2))
+    num_valid = torch.sum(gt_mask, dim=(1, 2))
+    return (num_outliers, num_valid)
 
 
 def epe():
