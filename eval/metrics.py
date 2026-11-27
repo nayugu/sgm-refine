@@ -61,5 +61,23 @@ def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
     return (num_outliers, num_valid)
 
 
-def epe():
-    pass
+def epe(d_gt, d_pred, gt_mask):
+    """Sum absolute disparity errors over valid pixels, per image.
+
+    Args:
+        d_gt: (B, H, W) ground truth disparity.
+        d_pred: (B, H, W) predicted disparity. d_pred MUST be dense.
+        gt_mask: (B, H, W) boolean mask of pixels with ground truth.
+
+    Returns:
+        (err_sum, num_valid): (B,) float tensor and (B,) int tensor, \
+        the per-image sum of error and number of valid pixels. \
+        Dataset-level End-Point Error (EPE) is err_sum.sum() / num_valid.sum() \
+        over all images.
+    """
+
+    err = torch.abs(d_gt - d_pred)
+
+    err_sum = torch.sum(torch.where(gt_mask, err, 0.0), dim=(1, 2))
+    num_valid = torch.sum(gt_mask, dim=(1, 2))
+    return (err_sum, num_valid)
