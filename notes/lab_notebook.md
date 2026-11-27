@@ -21,3 +21,6 @@
 - Decision. D1 will be batchwise for efficiency. It will also return per-image-counts, because dataset
   level D1 is a result of individual counts and NOT the average of per-image or per-batch D1 rates.
 - Decision: follow Google docstring formatting loosely.
+
+## 2026-11-27
+- Implemented D1 metric. Used Claude to generate unit tests.
