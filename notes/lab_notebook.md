@@ -24,3 +24,4 @@
 
 ## 2026-11-27
 - Implemented D1 metric. Used Claude to generate unit tests.
+- Implemented bad-N metric, with unit tests.
