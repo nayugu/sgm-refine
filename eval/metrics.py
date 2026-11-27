@@ -4,6 +4,10 @@ ABS_THRESH = 3.0
 REL_THRESH = 0.05
 
 
+def bad_n():
+    pass
+
+
 def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
     """Count D1 outliers per image.
 
@@ -39,8 +43,4 @@ def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
 
 
 def epe():
-    pass
-
-
-def bad_n():
     pass
