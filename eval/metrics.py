@@ -15,8 +15,8 @@ def bad_n(d_gt, d_pred, gt_mask, thresh=BAD_THRESH):
         thresh: Disparity error tolerance in pixels, using strict error > threshold inequality.
 
     Returns:
-        (num_bad, num_valid): two (B,) int tensors, the number of bad matching pixels
-        and the number of all pixels with ground truth. Dataset level bad-N is calculated as
+        (num_bad, num_valid): two (B,) int tensors, the number of bad matching pixels \
+        and the number of all pixels with ground truth. Dataset level bad-N is calculated as \
         num_bad.sum() / num_valid.sum().
     """
 
@@ -47,8 +47,8 @@ def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
 
 
     Returns:
-        (num_outliers, num_valid): two (B,) int tensors, the number of outlier
-        pixels and of valid pixels in each image. Dataset-level D1 is
+        (num_outliers, num_valid): two (B,) int tensors, the number of outlier \
+        pixels and of valid pixels in each image. Dataset-level D1 is \
         num_outliers.sum() / num_valid.sum() over all images.
     """
     err = torch.abs(d_gt - d_pred)
