@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from eval.metrics import bad_n, d1
+from eval.metrics import bad_n, d1, epe
 
 
 def test_bad_n_exact_match():
@@ -141,3 +141,85 @@ def test_d1_batch_size():
     assert num_outliers.shape == (2,)
     assert num_outliers.tolist() == [0, 2]
     assert num_valid.tolist() == [2, 2]
+
+
+def test_epe_exact_match():
+    # A perfect prediction has zero total error.
+    d_gt = torch.tensor([[[10.0, 20.0], [30.0, 40.0]]])
+    d_pred = d_gt.clone()
+    gt_mask = d_gt != 0.0
+
+    err_sum, num_valid = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [0.0]
+    assert num_valid.tolist() == [4]
+
+
+def test_epe_constant_offset():
+    # Every pixel off by exactly 1 -> EPE of exactly 1.
+    d_gt = torch.tensor([[[10.0, 20.0], [30.0, 40.0]]])
+    d_pred = d_gt + 1.0
+    gt_mask = d_gt != 0.0
+
+    err_sum, num_valid = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [4.0]
+    assert (err_sum / num_valid).tolist() == [1.0]
+
+
+def test_epe_abs():
+    # Errors in either direction count the same.
+    d_gt = torch.tensor([[[10.0, 10.0]], [[10.0, 10.0]]])
+    d_pred = torch.tensor([[[12.0, 13.0]], [[8.0, 7.0]]])
+    gt_mask = d_gt != 0.0
+
+    err_sum, _ = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [5.0, 5.0]
+
+
+def test_epe_fractional():
+    # Sub-pixel errors are summed exactly, not rounded.
+    d_gt = torch.tensor([[[10.0, 10.0]]])
+    d_pred = torch.tensor([[[10.25, 9.5]]])
+    gt_mask = d_gt != 0.0
+
+    err_sum, _ = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [0.75]
+
+
+def test_epe_mask():
+    # A huge error on an invalid pixel must not affect the sum.
+    d_gt = torch.tensor([[[10.0, 10.0]]])
+    d_pred = torch.tensor([[[11.0, 999.0]]])
+    gt_mask = torch.tensor([[[True, False]]])
+
+    err_sum, num_valid = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [1.0]
+    assert num_valid.tolist() == [1]
+
+
+def test_epe_batch_size():
+    # Image 0: exact. Image 1: both pixels off by 2.
+    d_gt = torch.tensor([[[10.0, 20.0]], [[30.0, 40.0]]])
+    d_pred = torch.tensor([[[10.0, 20.0]], [[32.0, 42.0]]])
+    gt_mask = d_gt != 0.0
+
+    err_sum, num_valid = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.shape == (2,)
+    assert err_sum.tolist() == [0.0, 4.0]
+    assert num_valid.tolist() == [2, 2]
+
+
+def test_epe_nan_at_invalid_pixel():
+    # A nan prediction on an invalid pixel must not poison the sum.
+    d_gt = torch.tensor([[[10.0, 10.0]]])
+    d_pred = torch.tensor([[[11.0, float("nan")]]])
+    gt_mask = torch.tensor([[[True, False]]])
+
+    err_sum, _ = epe(d_gt, d_pred, gt_mask)
+
+    assert err_sum.tolist() == [1.0]
