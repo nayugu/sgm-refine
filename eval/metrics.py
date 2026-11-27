@@ -2,10 +2,29 @@ import torch
 
 ABS_THRESH = 3.0
 REL_THRESH = 0.05
+BAD_THRESH = 3.0
 
 
-def bad_n():
-    pass
+def bad_n(d_gt, d_pred, gt_mask, thresh=BAD_THRESH):
+    """Count bad matching pixels.
+
+    Args:
+        d_gt: (B, H, W) ground truth disparity.
+        d_pred: (B, H, W) predicted disparity. d_pred MUST be dense.
+        gt_mask: (B, H, W) boolean mask of pixels with ground truth.
+        thresh: Disparity error tolerance in pixels, using strict error > threshold inequality.
+
+    Returns:
+        (num_bad, num_valid): two (B,) int tensors, the number of bad matching pixels
+        and the number of all pixels with ground truth. Dataset level bad-N is calculated as
+        num_bad.sum() / num_valid.sum().
+    """
+
+    err = torch.abs(d_gt - d_pred)
+    bad_pixels = (err > thresh) & gt_mask
+    num_bad = torch.sum(bad_pixels, dim=(1, 2))
+    num_valid = torch.sum(gt_mask, dim=(1, 2))
+    return (num_bad, num_valid)
 
 
 def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
