@@ -45,3 +45,10 @@
     - Density: 94.4%
     - SGM time per image: 0.23 s (MacBook CPU)
   - Important to note: these metrics were measured on pixels that both had a ground truth and a prediction by SGM. However, the lightweight CNN this project plans to build yields a dense prediction. Therefore, to be fair, we have to establish a set of pixels that both methods will be measured on. SGM's raw output covers 94.4% of ground-truth pixels. Currently, I am leaning towards measuring against all pixels with ground truth, which means we will have to fill holes in the raw output from SGM. Some options are KITTI's devkit's interpolateBackground() for evaluation and the original 2008 SGM paper's "discontinuity preserving interpolation" for a post-processed SGM baseline.
+
+  ## 2026-11-28
+  - Created `configs/kitti_split.json`: train = scenes 0–156 (157 scenes), val = scenes 157–199 (43 scenes). Ranges are inclusive.
+    - Boundary chosen from `devkit/mapping/train_mapping.txt` (line i = scene i: date, raw drive, frame; empty line = drive not in public raw data) so that no known raw drive appears in both sets.
+    - Train: 26 known drives. Val: 3 known drives (`2011_09_29_drive_0004`: 157–164, `2011_09_29_drive_0071`: 168–169, `2011_10_03_drive_0047`: 199). Shared known drives: none.
+    - Caveat: 32 of 43 val scenes have empty mapping lines (165–167, 170–198), so their drives are unknown. Train also has unknown scenes (e.g. 151–154, 156). Leakage between unknown scenes can't be ruled out from the file, but since the file is ordered by date, the unknown val scenes most likely come from the Sept 29 / Oct 3 recordings, separate from the Sept 26 drives that make up most of train.
+    - Consequence: val is mostly from different days than train, so it's a fairly strict test (possible lighting/location shift). Keep in mind when interpreting val results.
