@@ -1,0 +1,11 @@
+{
+  "note": "KITTI 2015 training scenes. Boundary at 156/157 chosen from devkit/mapping/train_mapping.txt so that no raw drive appears in both sets. Ranges are inclusive.",
+  "train": [
+    0,
+    156
+  ],
+  "val": [
+    157,
+    199
+  ]
+}
