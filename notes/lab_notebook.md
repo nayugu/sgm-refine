@@ -52,3 +52,4 @@
     - Train: 26 known drives. Val: 3 known drives (`2011_09_29_drive_0004`: 157–164, `2011_09_29_drive_0071`: 168–169, `2011_10_03_drive_0047`: 199). Shared known drives: none.
     - Caveat: 32 of 43 val scenes have empty mapping lines (165–167, 170–198), so their drives are unknown. Train also has unknown scenes (e.g. 151–154, 156). Leakage between unknown scenes can't be ruled out from the file, but since the file is ordered by date, the unknown val scenes most likely come from the Sept 29 / Oct 3 recordings, separate from the Sept 26 drives that make up most of train.
     - Consequence: val is mostly from different days than train, so it's a fairly strict test (possible lighting/location shift). Keep in mind when interpreting val results.
+  - Read kitti/devkit/cpp/io_disp.h "interpolateBackground". 
