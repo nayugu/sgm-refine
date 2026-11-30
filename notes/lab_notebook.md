@@ -1,5 +1,4 @@
 ## 2026-11-25
-
 - Set up repo, venv, ruff, pytest.
 - Downloaded KITTI 2015 to ../datasets/kitti (data, calib, devkit).
 - Read devkit readme. Disparity PNGs: uint16, divide by 256; 0 = invalid.
@@ -11,9 +10,7 @@
 - Observations on KITTI: Occlusion seems to primarily occur on the left border of the left camera, which the right camera cannot see. Only the car CAD models appear to have dense ground truths. The ground truths only cover roughly the bottom half of the images. Some reflective surfaces lead to gaps in the LiDAR. Some objects are removed from the disparity ground truth, like bikers. 
 - Received SSH keys and set up access to Northeastern Research Cluster.
 
-
 ## 2026-11-26
-
 - Set up D1 metric. D1 is a metric for counting
   mistakes. The absolute threshold allows for small mistakes. I.e. a 2 pixel disparity difference
   is very good. The relative threshold reflects % error in depth. In other words, a 5-pixel
@@ -38,6 +35,7 @@
 - Visualized SGM's predictions and mistakes. 
   - Observed that SGM makes errors on glass and reflective surfaces. It also makes mistakes on textureless regions; these errors form coherent blobs bounded by textured edges (e.g., rails, lane markings), likely because the smoothness term dominates where the matching cost is uninformative. The other area where it makes mistakes is the left border, which, as we saw in [KITTI](../notebooks/explore_kitti.ipynb), is occluded in the right camera's view. 
 - Calculated bad-3, D1, and EPE metrics on all 200 KITTI training scenes, consistent with the leaderboard's OCV-SGBM (10.3% vs. 10.9% D1), which suggests the pipeline is correct. 
+  - Padded SGM measured against pixels with ground truth and produced by SGM. I.e. gt_mask & sgm_mask. 
   - Metric results
     - bad-3:   10.5%
     - D1:      10.3%
@@ -46,10 +44,29 @@
     - SGM time per image: 0.23 s (MacBook CPU)
   - Important to note: these metrics were measured on pixels that both had a ground truth and a prediction by SGM. However, the lightweight CNN this project plans to build yields a dense prediction. Therefore, to be fair, we have to establish a set of pixels that both methods will be measured on. SGM's raw output covers 94.4% of ground-truth pixels. Currently, I am leaning towards measuring against all pixels with ground truth, which means we will have to fill holes in the raw output from SGM. Some options are KITTI's devkit's interpolateBackground() for evaluation and the original 2008 SGM paper's "discontinuity preserving interpolation" for a post-processed SGM baseline.
 
-  ## 2026-11-28
+## 2026-11-28
   - Created `configs/kitti_split.json`: train = scenes 0–156 (157 scenes), val = scenes 157–199 (43 scenes). Ranges are inclusive.
     - Boundary chosen from `devkit/mapping/train_mapping.txt` (line i = scene i: date, raw drive, frame; empty line = drive not in public raw data) so that no known raw drive appears in both sets.
     - Train: 26 known drives. Val: 3 known drives (`2011_09_29_drive_0004`: 157–164, `2011_09_29_drive_0071`: 168–169, `2011_10_03_drive_0047`: 199). Shared known drives: none.
     - Caveat: 32 of 43 val scenes have empty mapping lines (165–167, 170–198), so their drives are unknown. Train also has unknown scenes (e.g. 151–154, 156). Leakage between unknown scenes can't be ruled out from the file, but since the file is ordered by date, the unknown val scenes most likely come from the Sept 29 / Oct 3 recordings, separate from the Sept 26 drives that make up most of train.
     - Consequence: val is mostly from different days than train, so it's a fairly strict test (possible lighting/location shift). Keep in mind when interpreting val results.
   - Read kitti/devkit/cpp/io_disp.h "interpolateBackground". 
+  - Implemented iterative interpolateBackground()
+
+## 2026-11-30
+  - Evaluated iterative interpolate_background() ported from KITTI. Results:
+    - Interpolate padded SGM and evaluate against pixels with ground truth. I.e. gt_mask. 
+    - Interpolated Results (Provisional since tests haven't been written yet):
+      - bad-3:   13.8%
+      - D1:      13.6%
+      - EPE:     3.296 px
+      - Density: 100.0%
+      - SGM time per image: 1.57 s (SGM + interpolation)
+    - Observations: 
+      - Density is 100.0% when evaluated against all samples (by construction), and no ValueError was raised. We also notice the runtime being much longer, likely because interpolation was implemented using nested for loops. Expectedly, all three error metrics increased, since we are now including pixels that SGM did not produce an output for, e.g. reflective surfaces or occluded pixels. It is important to note that this is somewhat different to the leaderboard's OCV-SGBM (13.6% vs. 10.9% D1), which suggests that post-processing may be necessary to accurately replicate the original SGM's results on pixels with ground truth, although this is only one possible explanation.
+      - We may also calculate the number of outliers in the pixels filled: 
+        - Before interpolation: 10.3% of 94.4% were outliers
+        - After interpolation: 13.6% of 100% are outliers
+        - ( (100% * 13.6%) - (94.4% * 10.3%) ) / (100% - 94.4%) = ~0.69
+      - So roughly 70% of the filled pixels are outliers. 
+  - Visualized interpolate_background(). 
