@@ -104,3 +104,95 @@ def interpolate_background(disp, mask):
         raise ValueError(f"{num_unfilled} pixels could not be filled")
 
     return (disp, mask)
+
+
+def vectorized_interpolate_background(disp, mask):
+    """Vectorized implementation of interpolateBackground() from the KITTI 2015 devkit.
+
+    Fill invalid disparities using KITTI's background interpolation. The inputs are not modified.
+
+    Args:
+        disp: (H, W) torch.tensor. Predicted disparities.
+        mask: (H, W) torch.tensor. bool tensor of valid pixels.
+
+    Returns:
+        (filled, mask): (H, W) float and bool tensors. Interpolated disparities and updated mask, which now includes interpolated pixels.
+
+    Raises:
+        ValueError: If pixels cannot be filled.
+    """
+
+    H, W = disp.shape
+
+    # 1. Interpolate and extrapolate along rows
+
+    indices = torch.arange(W).expand((H, W))
+
+    # Identify the indices of valid left and right pixels to contiguous pixels needing filling
+    iden_valid_left = torch.where(mask, indices, -1)
+    iden_valid_right = torch.where(mask, indices, W)
+
+    # Fill gaps using the nearest valid pixel on the left. Repeat for the right.
+    # These are candidates for the INDICES we can use to interpolate.
+    #   Pixels needing filling without valid pixels to their left remain -1
+    left_valid_idx = torch.cummax(iden_valid_left, dim=1).values
+
+    #   Pixels needing filling without valid pixels to their right remain W
+    right_valid_idx = torch.flip(
+        torch.cummin(torch.flip(iden_valid_right, dims=[1]), dim=1).values, dims=[1]
+    )
+
+    # Retrieve candidate DISPARITIES for interpolation. Clamp to prevent -1 and W from throwing.
+    left_valid_disp = torch.gather(disp, 1, left_valid_idx.clamp(0, W - 1))
+    right_valid_disp = torch.gather(disp, 1, right_valid_idx.clamp(0, W - 1))
+
+    # Identify pixels with a valid left index or is a valid left index. Repeat for the right.
+    has_left = left_valid_idx >= 0
+    has_right = right_valid_idx < W
+
+    # If in section with valid left and right, then interpolate, else, extrapolate.
+    filled = torch.where(
+        has_left & has_right,
+        torch.minimum(left_valid_disp, right_valid_disp),
+        # Has a valid left pixel, but no right pixel => right edge, so fill with left_valid_disp.
+        torch.where(has_left, left_valid_disp, right_valid_disp),
+    )
+
+    mask = has_left | has_right
+
+    if mask.all():
+        return filled, mask
+
+    # 2. Extrapolate along columns. Mostly symmetric logic to part 1.
+
+    indices = torch.arange(H).unsqueeze(1).expand((H, W))
+
+    iden_valid_up = torch.where(mask, indices, -1)
+    iden_valid_down = torch.where(mask, indices, H)
+
+    up_valid_idx = torch.cummax(iden_valid_up, 0).values
+    down_valid_idx = torch.flip(
+        torch.cummin(torch.flip(iden_valid_down, dims=[0]), 0).values, dims=[0]
+    )
+
+    up_valid_disp = torch.gather(filled, 0, up_valid_idx.clamp(0, H - 1))
+    down_valid_disp = torch.gather(filled, 0, down_valid_idx.clamp(0, H - 1))
+
+    has_up = up_valid_idx >= 0
+    has_down = down_valid_idx < H
+
+    epol_up = has_down & ~has_up
+    _ipol = has_down & has_up  # Unused: KITTI doesn't interpolate along columns
+    epol_down = has_up & ~has_down
+
+    filled = torch.where(epol_up, down_valid_disp, filled)
+    filled = torch.where(epol_down, up_valid_disp, filled)
+
+    mask = epol_up | mask | epol_down
+
+    # 3. Check for remaining invalid pixels
+    num_unfilled = (~mask).sum()
+    if num_unfilled > 0:
+        raise ValueError(f"{num_unfilled} pixels could not be filled")
+
+    return (filled, mask)
