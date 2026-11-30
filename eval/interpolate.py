@@ -36,8 +36,8 @@ def interpolate_background(disp, mask):
     Python port of interpolateBackground() from the KITTI 2015 devkit. The inputs are not modified.
 
     Args:
-        disp: (H, W) Predicted disparities.
-        mask: (H, W) bool tensor of valid pixels.
+        disp: (H, W) torch.tensor. Predicted disparities.
+        mask: (H, W) torch.tensor. bool tensor of valid pixels.
 
     Returns:
         (disp, mask): (H, W) float and bool tensors. Interpolated disparities and updated mask, which now includes interpolated pixels.
