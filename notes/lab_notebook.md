@@ -70,3 +70,4 @@
         - ( (100% * 13.6%) - (94.4% * 10.3%) ) / (100% - 94.4%) = ~0.69
       - So roughly 70% of the filled pixels are outliers. 
   - Visualized interpolate_background(). 
+  - Generate unit tests for interpolate.py using Claude in tests/test_interpolate.py
