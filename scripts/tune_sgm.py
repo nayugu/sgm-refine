@@ -12,6 +12,7 @@ import argparse
 import csv
 import json
 import time
+from pathlib import Path
 
 import torch
 
@@ -75,7 +76,9 @@ def main():
     )
     parser.add_argument("--root", required=True, help="KITTI training folder.")
     parser.add_argument(
-        "--out", default="sgm_tuning_train.csv", help="Where to save the table."
+        "--out",
+        default="results/sgm_tuning_train.csv",
+        help="Where to save the table.",
     )
     args = parser.parse_args()
 
@@ -93,12 +96,14 @@ def main():
             )
             rows.append(row)
 
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)
 
-    best = min(rows, key=lambda r: r["d1"])
+    # Lowest D1 wins; differences under 0.1 pts count as ties, broken by speed.
+    best = min(rows, key=lambda r: (round(r["d1"], 3), r["time_per_image"]))
     print(
         f"\nBest on train by D1: block_size={best['block_size']}, "
         f"num_disparities={best['num_disparities']} (D1 {best['d1']:.1%})"
