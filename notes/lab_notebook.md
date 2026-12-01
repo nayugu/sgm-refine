@@ -70,10 +70,10 @@
         - ( (100% * 13.6%) - (94.4% * 10.3%) ) / (100% - 94.4%) = ~0.69
       - So roughly 70% of the filled pixels are outliers. 
   - Visualized interpolate_background(). 
-  - Generate unit tests for interpolate.py using Claude in tests/test_interpolate.py
-  - Implement vectorized version of interpolate_background: vectorized_interpolate_background.
-    - Extend test_interpolate.py to test the vectorized version using pytest.fixture.
-    - Run the vectorized version on all 200 samples from the training set of KITTI. 
+  - Generated unit tests for interpolate.py using Claude in tests/test_interpolate.py
+  - Implemented vectorized version of interpolate_background: vectorized_interpolate_background.
+    - Extended test_interpolate.py to test the vectorized version using pytest.fixture.
+    - Ran the vectorized version on all 200 samples from the training set of KITTI. 
       - Vectorized Interpolated Results
         - bad-3:   13.8%
         - D1:      13.6%
@@ -81,9 +81,9 @@
         - Density: 100.0%
         - SGM time per image: 0.24 s
       - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
-    - Generate unit test of equivalence between the iterative and vectorized versions using Claude.
-  - Freeze exploration notebooks (explore_kitti and explore_sgm)
-  - Refactor codebase: move reusable code from the exploration notebooks into modules. Polished with Claude.
+    - Generated unit test of equivalence between the iterative and vectorized versions using Claude.
+  - Freezed exploration notebooks (explore_kitti and explore_sgm)
+  - Refactored codebase: move reusable code from the exploration notebooks into modules. Polished with Claude.
     - Moved load_occlusion_mask() into dataloaders/kitti.py, and split the PNG decoding out of load() into read_disparity(), so ground truth and saved predictions are read the same way.
     - Created stereo/ for stereo matching algorithms (used both as baselines and as the network's input).
       - Moved padded_stereo() into stereo/sgm.py, and added make_raw_sgm(), so the raw SGM settings are defined in one place.
