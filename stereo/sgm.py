@@ -48,22 +48,26 @@ def padded_stereo(stereo, left, right):
     return (scaled, mask)
 
 
-def make_raw_sgm():
+def make_raw_sgm(block_size=BLOCK_SIZE, num_disparities=NUM_DISPARITIES):
     """Create OpenCV's SGBM matcher configured as raw SGM.
 
     Uses the full 8-path aggregation (MODE_HH), closer to Hirschmüller's
     original SGM than OpenCV's 5-path default. All post-processing
     (left-right check, uniqueness check, speckle filter) is turned off.
 
+    Args:
+        block_size: Matching window size. Must be odd.
+        num_disparities: Disparity search range. Must be a multiple of 16.
+
     Returns:
         A configured cv2.StereoSGBM matcher.
     """
     return cv2.StereoSGBM_create(  # type: ignore
         minDisparity=0,
-        numDisparities=NUM_DISPARITIES,
-        blockSize=BLOCK_SIZE,
-        P1=8 * NUM_CHANNELS * BLOCK_SIZE**2,
-        P2=32 * NUM_CHANNELS * BLOCK_SIZE**2,
+        numDisparities=num_disparities,
+        blockSize=block_size,
+        P1=8 * NUM_CHANNELS * block_size**2,
+        P2=32 * NUM_CHANNELS * block_size**2,
         disp12MaxDiff=-1,  # -1 = left-right check off
         uniquenessRatio=0,  # 0 = uniqueness check off
         speckleWindowSize=0,  # 0 = speckle filter off
