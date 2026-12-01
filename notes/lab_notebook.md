@@ -112,3 +112,4 @@
     4. Save intermediate results.
     5. Make outputs describe themselves. Save the settings you used to generate the predictions next to the predictions.
     6. Be paranoidly careful. Print metrics right then-and-there, run sanity checks, check edge cases, verify against a known answer, etc.
+    7. Document your code well.
