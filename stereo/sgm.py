@@ -1,0 +1,72 @@
+import cv2
+import numpy as np
+
+# Raw SGM settings, recorded in notes/lab_notebook.md (2026-11-27).
+NUM_DISPARITIES = 128  # Must be divisible by 16
+BLOCK_SIZE = 5  # Must be odd
+NUM_CHANNELS = 3  # Color images
+
+
+def padded_stereo(stereo, left, right):
+    """Run an OpenCV stereo matcher with left padding to avoid an invalid border.
+
+    OpenCV's SGBM leaves the leftmost numDisparities columns invalid, since
+    their candidate matches would fall outside the right image. Padding both
+    images on the left by numDisparities columns before matching, then
+    cropping the output, gives estimates for those columns too.
+
+    Args:
+        stereo: Configured OpenCV stereo matcher, e.g. from cv2.StereoSGBM_create.
+        left: (H, W, 3) uint8 NumPy array, the left image.
+        right: (H, W, 3) uint8 NumPy array, the right image.
+
+    Returns:
+        (disp, mask): NumPy arrays. disp is (H, W) float32 disparity in
+        pixels, with invalid pixels set to 0. mask is (H, W) bool, True
+        where the matcher produced an estimate.
+    """
+    numDisparities = stereo.getNumDisparities()
+    minDisparity = stereo.getMinDisparity()
+
+    padded_left = np.pad(
+        left,
+        ((0, 0), (numDisparities, 0), (0, 0)),
+        "constant",
+        constant_values=0,
+    )
+    padded_right = np.pad(
+        right,
+        ((0, 0), (numDisparities, 0), (0, 0)),
+        "constant",
+        constant_values=0,
+    )
+    padded_raw = stereo.compute(padded_left, padded_right)
+    cropped = padded_raw[:, numDisparities:]
+    mask = cropped > ((minDisparity - 1) * 16)
+    scaled = cropped.astype("float32") / 16.0
+    scaled[~mask] = 0.0
+    return (scaled, mask)
+
+
+def make_raw_sgm():
+    """Create OpenCV's SGBM matcher configured as raw SGM.
+
+    Uses the full 8-path aggregation (MODE_HH), closer to Hirschmüller's
+    original SGM than OpenCV's 5-path default. All post-processing
+    (left-right check, uniqueness check, speckle filter) is turned off.
+
+    Returns:
+        A configured cv2.StereoSGBM matcher.
+    """
+    return cv2.StereoSGBM_create(  # type: ignore
+        minDisparity=0,
+        numDisparities=NUM_DISPARITIES,
+        blockSize=BLOCK_SIZE,
+        P1=8 * NUM_CHANNELS * BLOCK_SIZE**2,
+        P2=32 * NUM_CHANNELS * BLOCK_SIZE**2,
+        disp12MaxDiff=-1,  # -1 = left-right check off
+        uniquenessRatio=0,  # 0 = uniqueness check off
+        speckleWindowSize=0,  # 0 = speckle filter off
+        speckleRange=32,  # Unused while the speckle filter is off
+        mode=cv2.STEREO_SGBM_MODE_HH,
+    )

@@ -2,28 +2,62 @@ import numpy as np
 from PIL import Image
 
 
-def load(root: str, id: int, occ: bool = True):
-    """
-    Parameters:
-    - root: path to dataset
-    - id: E.g. 30. Will be converted into 000030 using formatting strings.
-    - occ: True: ground truth includes occluded pixels (disp_occ_0); False: non-occluded only (disp_noc_0)
+def read_disparity(path):
+    """Read a disparity map stored in KITTI's format.
 
-    Returns tuple of:
-    - left: int np.array containing left image
-    - right: int np.array containing right image
-    - disp: float32 np.array containing disparities
-    - mask: bool np.array. True where ground truth exists
-    """
+    KITTI stores disparity * 256 as a uint16 PNG, with 0 marking invalid pixels.
+    Used for both ground truth and saved predictions.
 
+    Args:
+        path: Path to the .png file.
+
+    Returns:
+        (disp, valid): (H, W) float32 NumPy array, disparity in pixels, and
+        (H, W) bool NumPy array, True where the disparity is valid.
+    """
+    raw = np.array(Image.open(path))
+    valid = raw > 0
+    disp = raw.astype(np.float32) / 256.0
+    return disp, valid
+
+
+def load(root, id, occ=True):
+    """Load one KITTI 2015 training scene (frame 10).
+
+    Args:
+        root: Path to the KITTI training folder.
+        id: Scene number, 0 to 199.
+        occ: If True, ground truth includes occluded pixels (disp_occ_0).
+            If False, non-occluded pixels only (disp_noc_0).
+
+    Returns:
+        (left, right, disp, valid): left and right are (H, W, 3) uint8 NumPy
+        arrays. disp is (H, W) float32 ground-truth disparity in pixels, and
+        valid is (H, W) bool, True where ground truth exists.
+    """
+    name = f"{id:06d}_10.png"
     folder = "disp_occ_0" if occ else "disp_noc_0"
 
-    full_id = f"{id:06d}"
+    left = np.array(Image.open(f"{root}/image_2/{name}"))
+    right = np.array(Image.open(f"{root}/image_3/{name}"))
+    disp, valid = read_disparity(f"{root}/{folder}/{name}")
 
-    left = np.array(Image.open(f"{root}/image_2/{full_id}_10.png"))
-    right = np.array(Image.open(f"{root}/image_3/{full_id}_10.png"))
-    disp = np.array(Image.open(f"{root}/{folder}/{full_id}_10.png"))
-    mask = disp > 0
-    disp = disp.astype("float32") / 256
+    return left, right, disp, valid
 
-    return (left, right, disp, mask)
+
+def load_occlusion_mask(root, id):
+    """Load the occlusion mask for one KITTI 2015 training scene.
+
+    Occluded pixels have ground truth in disp_occ_0 but not in disp_noc_0:
+    visible in the left image, hidden in the right.
+
+    Args:
+        root: Path to the KITTI training folder.
+        id: Scene number, 0 to 199.
+
+    Returns:
+        (H, W) bool NumPy array, True where occluded.
+    """
+    _, occ_valid = read_disparity(f"{root}/disp_occ_0/{id:06d}_10.png")
+    _, noc_valid = read_disparity(f"{root}/disp_noc_0/{id:06d}_10.png")
+    return occ_valid & ~noc_valid
