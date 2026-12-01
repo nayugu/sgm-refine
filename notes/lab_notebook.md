@@ -83,3 +83,13 @@
       - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
     - Generate unit test of equivalence between the iterative and vectorized versions using Claude.
   - Freeze exploration notebooks (explore_kitti and explore_sgm)
+  - Refactor codebase: move reusable code from the exploration notebooks into modules. Polished with Claude.
+    - Moved load_occlusion_mask() into dataloaders/kitti.py, and split the PNG decoding out of load() into read_disparity(), so ground truth and saved predictions are read the same way.
+    - Created stereo/ for stereo matching algorithms (used both as baselines and as the network's input).
+      - Moved padded_stereo() into stereo/sgm.py, and added make_raw_sgm(), so the raw SGM settings are defined in one place.
+    - Created scripts/run_sgm.py: precomputes raw SGM for KITTI scenes and saves the disparities in KITTI's format (uint16 PNG, disparity × 256, 0 = invalid), along with settings.json (SGM settings and OpenCV version) and timing.json (per-scene SGM time).
+    - Created scripts/evaluate.py: scores any method's saved predictions (KITTI-format PNGs) on a chosen split (train / val / all, from configs/kitti_split.json).
+      - Fills holes with vectorized interpolate_background() before scoring, then evaluates on all pixels with ground truth, so every method is scored on the same pixels.
+      - Dataset-level metrics come from summed counts (KITTI rule). Also saves per-scene results to a CSV, for finding hard scenes (not for averaging).
+      - Reports density before filling, since it's 100% by construction after.
+      - Timing isn't measured here; it belongs to the method (e.g. run_sgm.py's timing.json).
