@@ -41,3 +41,21 @@ def test_dtypes(scene):
     assert right.dtype == np.uint8
     assert disp.dtype == np.float32
     assert mask.dtype == np.bool_
+
+
+from dataloaders.kitti import read_disparity
+from scripts.run_sgm import save_kitti_disparity
+
+
+def test_save_read_round_trip(tmp_path):
+    disp = np.array([[10.25, 0.0, 63.5], [1.0, 127.75, 5.0]], dtype=np.float32)
+    mask = np.array([[True, False, True], [True, True, False]])
+
+    path = tmp_path / "disp.png"
+    save_kitti_disparity(path, disp, mask)
+    disp_read, mask_read = read_disparity(path)
+
+    assert np.array_equal(mask_read, mask)
+    # The format stores 1/256-pixel steps, so allow that rounding.
+    assert np.allclose(disp_read[mask], disp[mask], atol=1 / 256)
+    assert np.all(disp_read[~mask] == 0)
