@@ -115,3 +115,15 @@
     7. Document your code well.
   - Tuned SGM hyperparamters:
     - Added SGM tuning script and made SGM settings configurable.
+    - Tuned raw SGM on the train split (block size 3/5/7 × num disparities 128/192). Best by D1: block size 5, 128 disparities (D1 13.3% on train), i.e. the existing settings. Raw SGM val results (D1 14.6%) are final.
+    - SGM tuning on the train split (157 scenes):
+      | Block size | Num disparities | D1    | EPE (px) | Time (s/img) |
+      |-----------:|----------------:|------:|---------:|-------------:|
+      | 3          | 128             | 13.8% | 3.261    | 0.23         |
+      | 3          | 192             | 13.9% | 3.468    | 0.33         |
+      | **5**      | **128**         | **13.3%** | **3.183** | **0.22** |
+      | 5          | 192             | 13.3% | 3.430    | 0.33         |
+      | 7          | 128             | 13.5% | 3.235    | 0.23         |
+      | 7          | 192             | 13.5% | 3.504    | 0.33         |
+
+      - Chose block size 5, 128 disparities (the existing settings). 192 disparities gives the same D1 but worse EPE and is ~50% slower, likely because the wider search adds wrong candidates for KITTI's mostly small disparities.
