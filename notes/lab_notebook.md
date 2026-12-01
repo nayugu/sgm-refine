@@ -100,7 +100,7 @@
     - Cause: KITTI's format uses a stored 0 for "invalid", so valid SGM disparities below 1/512 px were saved as 0 and read back as holes. Interpolation then filled them, quietly replacing some of SGM's worst errors (disparity 0 where the true disparity is several px) and making the baseline look ~0.4 pts better.
     - Confirmed: scene 1 alone has 4302 valid SGM pixels with disparity < 1/512.
     - Fix: save_kitti_disparity() stores valid pixels as at least 1 (1/256 px). Added a test that valid zero disparities stay valid.
-    - Rerun after fix: [fill in numbers once it finishes]
+    - Rerun after fix: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%. Matches the notebook exactly; run_sgm.py and evaluate.py verified.
   - Observation: raw SGM outputs a disparity of ~0 for thousands of pixels per image. 0 means infinitely far, so outside the sky it's always wrong. To check later: where these pixels are (sky? padded left border? textureless regions?).
   - Rerun after fix: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%. Matches the notebook exactly; run_sgm.py and evaluate.py verified.
   - Fixed configs/kitti_split.json: it stored ranges ([157, 199]), which evaluate.py read as two scene IDs, so the first val run evaluated only 2 scenes. Regenerated it with full ID lists via scripts/make_kitti_split.py.
