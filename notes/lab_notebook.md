@@ -82,4 +82,4 @@
         - SGM time per image: 0.24 s
       - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
     - Generate unit test of equivalence between the iterative and vectorized versions using Claude.
-    - Freeze exploration notebooks (explore_kitti and explore_sgm)
+  - Freeze exploration notebooks (explore_kitti and explore_sgm)
