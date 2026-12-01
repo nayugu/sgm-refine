@@ -61,7 +61,7 @@
       - D1:      13.6%
       - EPE:     3.296 px
       - Density: 100.0%
-      - SGM time per image: 1.57 s (SGM + interpolation)
+      - SGM time per image: 1.58 s (SGM + interpolation)
     - Observations: 
       - Density is 100.0% when evaluated against all samples (by construction), and no ValueError was raised. We also notice the runtime being much longer, likely because interpolation was implemented using nested for loops. Expectedly, all three error metrics increased, since we are now including pixels that SGM did not produce an output for, e.g. reflective surfaces or occluded pixels. It is important to note that this is somewhat different to the leaderboard's OCV-SGBM (13.6% vs. 10.9% D1), which suggests that post-processing may be necessary to accurately replicate the original SGM's results on pixels with ground truth, although this is only one possible explanation.
       - We may also calculate the number of outliers in the pixels filled: 
@@ -80,5 +80,6 @@
         - EPE:     3.296 px
         - Density: 100.0%
         - SGM time per image: 0.24 s
-      - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.57 - 0.23 = 1.34 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
+      - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
     - Generate unit test of equivalence between the iterative and vectorized versions using Claude.
+    - Freeze exploration notebooks (explore_kitti and explore_sgm)
