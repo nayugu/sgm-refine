@@ -105,3 +105,10 @@
   - Fixed configs/kitti_split.json: it stored ranges ([157, 199]), which evaluate.py read as two scene IDs, so the first val run evaluated only 2 scenes. Regenerated it with full ID lists via scripts/make_kitti_split.py.
   - Raw SGM on val (43 scenes): bad-3 14.9%, D1 14.6%, EPE 3.685 px, density 93.9% (before filling).
     - About 1 pt worse than on all 200 scenes (D1 13.6%), consistent with val coming mostly from different recording days. Some of the gap may be noise with only 43 scenes.
+  - Lessons learnt about research in general:
+    1. Separate exploring from producing. Jupyter notebooks are great for exploring, but use scripts for actually running things.
+    2. Split code by role. 
+    3. Define each thing in one place to avoid having things getting out of sync.
+    4. Save intermediate results.
+    5. Make outputs describe themselves. Save the settings you used to generate the predictions next to the predictions.
+    6. Be paranoidly careful. Print metrics right then-and-there, run sanity checks, check edge cases, verify against a known answer, etc.
