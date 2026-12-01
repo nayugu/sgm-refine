@@ -127,3 +127,4 @@
       | 7          | 192             | 13.5% | 3.504    | 0.33         |
 
       - Chose block size 5, 128 disparities (the existing settings). 192 disparities gives the same D1 but worse EPE and is ~50% slower, likely because the wider search adds wrong candidates for KITTI's mostly small disparities.
+    - Saved SGM tuning results to results/ and break D1 ties by speed
