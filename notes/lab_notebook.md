@@ -71,3 +71,14 @@
       - So roughly 70% of the filled pixels are outliers. 
   - Visualized interpolate_background(). 
   - Generate unit tests for interpolate.py using Claude in tests/test_interpolate.py
+  - Implement vectorized version of interpolate_background: vectorized_interpolate_background.
+    - Extend test_interpolate.py to test the vectorized version using pytest.fixture.
+    - Run the vectorized version on all 200 samples from the training set of KITTI. 
+      - Vectorized Interpolated Results
+        - bad-3:   13.8%
+        - D1:      13.6%
+        - EPE:     3.296 px
+        - Density: 100.0%
+        - SGM time per image: 0.24 s
+      - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.57 - 0.23 = 1.34 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
+    
