@@ -1,3 +1,4 @@
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -19,6 +20,20 @@ def read_disparity(path):
     valid = raw > 0
     disp = raw.astype(np.float32) / 256.0
     return disp, valid
+
+
+def save_kitti_disparity(path, disp, mask):
+    """Save a disparity map in KITTI's format.
+
+    Args:
+        path: Output .png path.
+        disp: (H, W) float32 NumPy array, disparity in pixels.
+        mask: (H, W) bool NumPy array, True where disp is valid.
+    """
+    # KITTI stores disparity * 256 as uint16, so the maximum is about 255.99.
+    encoded = np.round(np.clip(disp, 0, 255.99) * 256.0).astype(np.uint16)
+    encoded[~mask] = 0
+    cv2.imwrite(str(path), encoded)
 
 
 def load(root, id, occ=True):

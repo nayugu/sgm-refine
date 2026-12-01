@@ -17,22 +17,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from dataloaders.kitti import load
+from dataloaders.kitti import load, save_kitti_disparity
 from stereo.sgm import make_raw_sgm, padded_stereo
-
-
-def save_kitti_disparity(path, disp, mask):
-    """Save a disparity map in KITTI's format.
-
-    Args:
-        path: Output .png path.
-        disp: (H, W) float32 NumPy array, disparity in pixels.
-        mask: (H, W) bool NumPy array, True where disp is valid.
-    """
-    # KITTI stores disparity * 256 as uint16, so the maximum is about 255.99.
-    encoded = np.round(np.clip(disp, 0, 255.99) * 256.0).astype(np.uint16)
-    encoded[~mask] = 0
-    cv2.imwrite(str(path), encoded)
 
 
 def sgm_settings(stereo):
