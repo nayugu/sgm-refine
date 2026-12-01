@@ -96,3 +96,33 @@ def test_empty_middle_row_raises(fill):
     disp, mask = make([[1, 2], [None, None], [3, 4]])
     with pytest.raises(ValueError):
         fill(disp, mask)
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_vectorized_matches_loop_on_random_inputs(seed):
+    # Random disparities and masks, with density varying by seed: sparse
+    # masks create edge runs and occasional empty rows, dense ones mostly
+    # interior holes.
+    g = torch.Generator().manual_seed(seed)
+    H, W = 12, 30
+    density = 0.1 + 0.8 * seed / 20
+    disp = torch.rand(H, W, generator=g) * 100
+    mask = torch.rand(H, W, generator=g) < density
+
+    # Exercise the column pass: sometimes empty the top or bottom row.
+    if seed % 3 == 0:
+        mask[0] = False
+    elif seed % 3 == 1:
+        mask[-1] = False
+
+    try:
+        expected_disp, expected_mask = interpolate_background(disp, mask)
+    except ValueError:
+        # If the loop version can't fill it, the vectorized one must fail too.
+        with pytest.raises(ValueError):
+            vectorized_interpolate_background(disp, mask)
+        return
+
+    actual_disp, actual_mask = vectorized_interpolate_background(disp, mask)
+    assert torch.equal(actual_disp, expected_disp)
+    assert torch.equal(actual_mask, expected_mask)
