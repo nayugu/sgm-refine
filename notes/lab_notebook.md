@@ -93,3 +93,5 @@
       - Dataset-level metrics come from summed counts (KITTI rule). Also saves per-scene results to a CSV, for finding hard scenes (not for averaging).
       - Reports density before filling, since it's 100% by construction after.
       - Timing isn't measured here; it belongs to the method (e.g. run_sgm.py's timing.json).
+    - Moved disparity writer into dataloaders/kitti.py
+  - Created round-trip test for KITTI disparity read/write
