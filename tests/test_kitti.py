@@ -59,3 +59,18 @@ def test_save_read_round_trip(tmp_path):
     # The format stores 1/256-pixel steps, so allow that rounding.
     assert np.allclose(disp_read[mask], disp[mask], atol=1 / 256)
     assert np.all(disp_read[~mask] == 0)
+
+
+def test_valid_zero_disparity_stays_valid(tmp_path):
+    # A valid disparity of 0 must not be read back as invalid, since the
+    # KITTI format uses a stored 0 to mean "invalid".
+    disp = np.array([[0.0, 0.001, 10.0]], dtype=np.float32)
+    mask = np.array([[True, True, True]])
+
+    path = tmp_path / "disp.png"
+    save_kitti_disparity(path, disp, mask)
+    disp_read, mask_read = read_disparity(path)
+
+    assert mask_read.all()
+    # Stored as the smallest nonzero value, 1/256 px, within format precision.
+    assert np.allclose(disp_read, disp, atol=1 / 256)
