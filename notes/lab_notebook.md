@@ -194,3 +194,5 @@
   - Main model: 32 channels, 11 residual blocks (one dilated conv each), dilations 1, 2, 4, 8, 16, 32, 16, 8, 4, 2, 1, ~100k params.
   - Input: SGM disparity (holes set to 0, divided by 128), SGM validity mask, and left RGB (scaled to 0–1).
   - Two heads: a correction (zero-initialized, so the untrained network outputs SGM exactly), and log b for the Laplacian uncertainty.
+- Implemented RefineNet (models/refine_net.py): pre-activation residual blocks, 2-channel zero-initialized head (correction, log b).
+  - Params: 8 ch = 7,130; 16 ch = 26,930; 32 ch = 104,546.
