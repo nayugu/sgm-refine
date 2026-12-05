@@ -171,3 +171,27 @@
     - Narrows gap with leaderboard (12.1% is closer to 10.9%). Remaining gaps likely come from test vs. training settings and different settings.
     - We may also notice the network this paper proposes needs to beat 13.1% on the validation set to be better than classical post-processing.
   - Installed auto-formatting for markdown files and reformatted lab_notebook.md.
+
+## 2026-12-05
+
+- Compared against lightweight end-to-end stereo networks, using the comparison table in the LightStereo paper (Guo et al., ICRA 2025). EPE is on Scene Flow:
+
+  | Method        | FLOPs (G) | Params (M) | EPE (px) | Time (ms) |
+  | ------------- | --------: | ---------: | -------: | --------: |
+  | StereoNet     |     85.93 |       0.40 |     1.10 |        20 |
+  | HITNet        |     50.23 |       0.42 |     0.55 |        36 |
+  | LightStereo-S |     22.71 |       3.44 |     0.73 |        17 |
+  | LightStereo-M |     36.36 |       7.64 |     0.62 |        23 |
+
+  - The smallest end-to-end networks (~0.4M params) are only ~4x larger than our planned model (~100k). They also work at 1/4 to 1/16 resolution, while ours runs at full resolution, so ours likely needs more compute than LightStereo-S. Need to check the table's resolution, GPU, and FLOP convention before citing.
+- Decision: reframed the contribution as a lightweight add-on for existing SGM pipelines. It improves SGM's accuracy and adds per-pixel uncertainty at modest added cost, without replacing the pipeline. End-to-end networks are reference points, not the target to beat on accuracy.
+  - Will measure the improvement over raw and post-processed SGM, uncertainty vs. the left-right check, and the added params, FLOPs, and runtime.
+  - Related work should acknowledge lightweight end-to-end networks (HITNet, CoEx, LightStereo).
+- Found a close architectural precedent: StereoNet's refinement network (Khamis et al., ECCV 2018). It takes disparity and color, uses 32 channels, and 6 dilated residual blocks (dilations 1, 2, 4, 8, 1, 1), and outputs a disparity residual. StereoDRNet and PCW-Net use similar refiners.
+  - Our method is essentially StereoNet-style refinement applied to SGM, plus an uncertainty head.
+  - Our receptive field is larger (dilations up to 32), to fix larger SGM failures like textureless regions, not just edges.
+- Decided on model sizes:
+  - Main model: 32 channels, 11 residual blocks (one dilated conv each), dilations 1, 2, 4, 8, 16, 32, 16, 8, 4, 2, 1, ~100k params.
+  - Second model: 16 channels (~25k params), to test how small it can go. Optionally 8 channels.
+  - Input: SGM disparity (holes set to 0, divided by 128), SGM validity mask, and left RGB (scaled to 0–1).
+  - Two heads: a correction (zero-initialized, so the untrained network outputs SGM exactly), and log b for the Laplacian uncertainty.
