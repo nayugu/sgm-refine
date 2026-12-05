@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 
 from dataloaders.kitti import load, save_kitti_disparity
-from stereo.sgm import make_raw_sgm, padded_stereo
+from stereo.sgm import make_postprocessed_sgm, make_raw_sgm, padded_stereo
 
 
 def sgm_settings(stereo):
@@ -43,6 +43,12 @@ def main():
     parser = argparse.ArgumentParser(
         description="Precompute SGM disparities for KITTI."
     )
+    parser.add_argument(
+        "--method",
+        help="Which SGM variant to run (default: raw).",
+        choices=["raw", "post"],
+        default="raw",
+    )
     parser.add_argument("--root", required=True, help="KITTI training folder.")
     parser.add_argument(
         "--out", required=True, help="Output folder for disparity PNGs."
@@ -59,7 +65,10 @@ def main():
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    stereo = make_raw_sgm()
+    if args.method == "raw":
+        stereo = make_raw_sgm()
+    else:  # args.method == "post":
+        stereo = make_postprocessed_sgm()
     scene_ids = args.scenes if args.scenes else list(range(200))
 
     with open(out_dir / "settings.json", "w") as f:
