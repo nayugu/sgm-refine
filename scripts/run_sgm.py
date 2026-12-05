@@ -46,7 +46,7 @@ def main():
     parser.add_argument(
         "--method",
         help="Which SGM variant to run (default: raw).",
-        choices=["raw", "post"],
+        choices=["raw", "postproc"],
         default="raw",
     )
     parser.add_argument("--root", required=True, help="KITTI training folder.")
