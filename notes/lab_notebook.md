@@ -130,7 +130,9 @@
     - Saved SGM tuning results to results/ and break D1 ties by speed
 
 ## 2026-12-04
-  - Downloaded Sceneflow to Explorer
+  - Scene Flow Driving unpacked in /scratch/gu.nat/datasets/sceneflow: frames_finalpass_webp (922M), disparity (17G). Archives deleted after checking.
+    - Structure: {15mm, 35mm}_focallength / scene_{forwards, backwards} / {fast, slow} / {left, right}. 8 sequences.
+    - 8800 .webp and 8800 .pfm files = 4400 stereo frames × 2 views, matching the page (2 × 2 × (300 + 800)).
+    - Notes for later: hold out whole sequences if validating on Scene Flow (consecutive frames are near-duplicates); check disparity ranges for both focal lengths before choosing SGM's range.
   - Created and evaluated post-processed SGM:
     - Created builder make_postprocessed_sgm()
-    
