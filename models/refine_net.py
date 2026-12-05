@@ -82,8 +82,3 @@ class RefineNet(torch.nn.Module):
         sgm = x[:, 0:1] * DISP_SCALE
         refined = sgm + correction
         return refined, log_b
-
-
-if __name__ == "__main__":
-    for c in [8, 16, 32]:
-        print(c, sum(p.numel() for p in RefineNet(channels=c).parameters()))
