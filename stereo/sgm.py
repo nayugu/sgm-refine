@@ -74,3 +74,35 @@ def make_raw_sgm(block_size=BLOCK_SIZE, num_disparities=NUM_DISPARITIES):
         speckleRange=32,  # Unused while the speckle filter is off
         mode=cv2.STEREO_SGBM_MODE_HH,
     )
+
+
+def make_postprocessed_sgm(block_size=BLOCK_SIZE, num_disparities=NUM_DISPARITIES):
+    """Create OpenCV's SGBM matcher configured as SGM with post-processing.
+
+    Identical to make_raw_sgm() (8-path MODE_HH aggregation, same penalties),
+    except that OpenCV's post-processing is turned on:
+        - left-right consistency check (disp12MaxDiff)
+        - uniqueness check (uniquenessRatio)
+        - speckle filter (speckleWindowSize, speckleRange)
+    Pixels rejected by these checks are marked invalid. Values are within the
+    typical ranges given in OpenCV's StereoSGBM documentation.
+
+    Args:
+        block_size: Matching window size. Must be odd.
+        num_disparities: Disparity search range. Must be a multiple of 16.
+
+    Returns:
+        A configured cv2.StereoSGBM matcher.
+    """
+    return cv2.StereoSGBM_create(  # type: ignore
+        minDisparity=0,
+        numDisparities=num_disparities,
+        blockSize=block_size,
+        P1=8 * NUM_CHANNELS * block_size**2,
+        P2=32 * NUM_CHANNELS * block_size**2,
+        disp12MaxDiff=1,  # Left-right check: max allowed disagreement, in pixels
+        uniquenessRatio=10,  # Reject matches less than 10% better than the runner-up
+        speckleWindowSize=100,  # Remove connected blobs smaller than 100 pixels...
+        speckleRange=2,  # ...whose disparity varies by at most 2 px (scaled by 16 internally)
+        mode=cv2.STEREO_SGBM_MODE_HH,
+    )
