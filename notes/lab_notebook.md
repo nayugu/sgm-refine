@@ -1,4 +1,7 @@
+# Lab Notebook
+
 ## 2026-11-25
+
 - Set up repo, venv, ruff, pytest.
 - Downloaded KITTI 2015 to ../datasets/kitti (data, calib, devkit).
 - Read devkit readme. Disparity PNGs: uint16, divide by 256; 0 = invalid.
@@ -7,10 +10,11 @@
 - Idea: occluded pixels = valid in occ but not in noc. Use as an
   occlusion mask to check uncertainty.
 - On KITTI, inputs are `image_2/*_10.png` and `image_3/*_10.png`, and labels are `disp_occ_0/*_10.png`.
-- Observations on KITTI: Occlusion seems to primarily occur on the left border of the left camera, which the right camera cannot see. Only the car CAD models appear to have dense ground truths. The ground truths only cover roughly the bottom half of the images. Some reflective surfaces lead to gaps in the LiDAR. Some objects are removed from the disparity ground truth, like bikers. 
+- Observations on KITTI: Occlusion seems to primarily occur on the left border of the left camera, which the right camera cannot see. Only the car CAD models appear to have dense ground truths. The ground truths only cover roughly the bottom half of the images. Some reflective surfaces lead to gaps in the LiDAR. Some objects are removed from the disparity ground truth, like bikers.
 - Received SSH keys and set up access to Northeastern Research Cluster.
 
 ## 2026-11-26
+
 - Set up D1 metric. D1 is a metric for counting
   mistakes. The absolute threshold allows for small mistakes. I.e. a 2 pixel disparity difference
   is very good. The relative threshold reflects % error in depth. In other words, a 5-pixel
@@ -20,6 +24,7 @@
 - Decision: follow Google docstring formatting loosely.
 
 ## 2026-11-27
+
 - Implemented D1 metric. Used Claude to generate unit tests.
 - Implemented bad-N metric, with unit tests.
 - Implemented EPE metric. Used Claude to generate unit tests.
@@ -31,11 +36,11 @@
   - P1=`8 * 3 * 5**2`,
   - P2=`32 * 3 * 5**2`,
   - mode=`cv2.STEREO_SGBM_MODE_HH`
-    - This means we use all 8 paths, instead of the preset 5, to more closely match the original paper 
-- Visualized SGM's predictions and mistakes. 
-  - Observed that SGM makes errors on glass and reflective surfaces. It also makes mistakes on textureless regions; these errors form coherent blobs bounded by textured edges (e.g., rails, lane markings), likely because the smoothness term dominates where the matching cost is uninformative. The other area where it makes mistakes is the left border, which, as we saw in [KITTI](../notebooks/explore_kitti.ipynb), is occluded in the right camera's view. 
-- Calculated bad-3, D1, and EPE metrics on all 200 KITTI training scenes, consistent with the leaderboard's OCV-SGBM (10.3% vs. 10.9% D1), which suggests the pipeline is correct. 
-  - Padded SGM measured against pixels with ground truth and produced by SGM. I.e. gt_mask & sgm_mask. 
+    - This means we use all 8 paths, instead of the preset 5, to more closely match the original paper
+- Visualized SGM's predictions and mistakes.
+  - Observed that SGM makes errors on glass and reflective surfaces. It also makes mistakes on textureless regions; these errors form coherent blobs bounded by textured edges (e.g., rails, lane markings), likely because the smoothness term dominates where the matching cost is uninformative. The other area where it makes mistakes is the left border, which, as we saw in [KITTI](../notebooks/explore_kitti.ipynb), is occluded in the right camera's view.
+- Calculated bad-3, D1, and EPE metrics on all 200 KITTI training scenes, consistent with the leaderboard's OCV-SGBM (10.3% vs. 10.9% D1), which suggests the pipeline is correct.
+  - Padded SGM measured against pixels with ground truth and produced by SGM. I.e. gt_mask & sgm_mask.
   - Metric results
     - bad-3:   10.5%
     - D1:      10.3%
@@ -45,117 +50,124 @@
   - Important to note: these metrics were measured on pixels that both had a ground truth and a prediction by SGM. However, the lightweight CNN this project plans to build yields a dense prediction. Therefore, to be fair, we have to establish a set of pixels that both methods will be measured on. SGM's raw output covers 94.4% of ground-truth pixels. Currently, I am leaning towards measuring against all pixels with ground truth, which means we will have to fill holes in the raw output from SGM. Some options are KITTI's devkit's interpolateBackground() for evaluation and the original 2008 SGM paper's "discontinuity preserving interpolation" for a post-processed SGM baseline.
 
 ## 2026-11-28
-  - Created `configs/kitti_split.json`: train = scenes 0–156 (157 scenes), val = scenes 157–199 (43 scenes). Ranges are inclusive.
-    - Boundary chosen from `devkit/mapping/train_mapping.txt` (line i = scene i: date, raw drive, frame; empty line = drive not in public raw data) so that no known raw drive appears in both sets.
-    - Train: 26 known drives. Val: 3 known drives (`2011_09_29_drive_0004`: 157–164, `2011_09_29_drive_0071`: 168–169, `2011_10_03_drive_0047`: 199). Shared known drives: none.
-    - Caveat: 32 of 43 val scenes have empty mapping lines (165–167, 170–198), so their drives are unknown. Train also has unknown scenes (e.g. 151–154, 156). Leakage between unknown scenes can't be ruled out from the file, but since the file is ordered by date, the unknown val scenes most likely come from the Sept 29 / Oct 3 recordings, separate from the Sept 26 drives that make up most of train.
-    - Consequence: val is mostly from different days than train, so it's a fairly strict test (possible lighting/location shift). Keep in mind when interpreting val results.
-  - Read kitti/devkit/cpp/io_disp.h "interpolateBackground". 
-  - Implemented iterative interpolateBackground()
+
+- Created `configs/kitti_split.json`: train = scenes 0–156 (157 scenes), val = scenes 157–199 (43 scenes). Ranges are inclusive.
+  - Boundary chosen from `devkit/mapping/train_mapping.txt` (line i = scene i: date, raw drive, frame; empty line = drive not in public raw data) so that no known raw drive appears in both sets.
+  - Train: 26 known drives. Val: 3 known drives (`2011_09_29_drive_0004`: 157–164, `2011_09_29_drive_0071`: 168–169, `2011_10_03_drive_0047`: 199). Shared known drives: none.
+  - Caveat: 32 of 43 val scenes have empty mapping lines (165–167, 170–198), so their drives are unknown. Train also has unknown scenes (e.g. 151–154, 156). Leakage between unknown scenes can't be ruled out from the file, but since the file is ordered by date, the unknown val scenes most likely come from the Sept 29 / Oct 3 recordings, separate from the Sept 26 drives that make up most of train.
+  - Consequence: val is mostly from different days than train, so it's a fairly strict test (possible lighting/location shift). Keep in mind when interpreting val results.
+- Read kitti/devkit/cpp/io_disp.h "interpolateBackground".
+- Implemented iterative interpolateBackground()
 
 ## 2026-11-30
-  - Evaluated iterative interpolate_background() ported from KITTI. Results:
-    - Interpolate padded SGM and evaluate against pixels with ground truth. I.e. gt_mask. 
-    - Interpolated Results (Provisional since tests haven't been written yet):
+
+- Evaluated iterative interpolate_background() ported from KITTI. Results:
+  - Interpolate padded SGM and evaluate against pixels with ground truth. I.e. gt_mask.
+  - Interpolated Results (Provisional since tests haven't been written yet):
+    - bad-3:   13.8%
+    - D1:      13.6%
+    - EPE:     3.296 px
+    - Density: 100.0%
+    - SGM time per image: 1.58 s (SGM + interpolation)
+  - Observations:
+    - Density is 100.0% when evaluated against all samples (by construction), and no ValueError was raised. We also notice the runtime being much longer, likely because interpolation was implemented using nested for loops. Expectedly, all three error metrics increased, since we are now including pixels that SGM did not produce an output for, e.g. reflective surfaces or occluded pixels. It is important to note that this is somewhat different to the leaderboard's OCV-SGBM (13.6% vs. 10.9% D1), which suggests that post-processing may be necessary to accurately replicate the original SGM's results on pixels with ground truth, although this is only one possible explanation.
+    - We may also calculate the number of outliers in the pixels filled:
+      - Before interpolation: 10.3% of 94.4% were outliers
+      - After interpolation: 13.6% of 100% are outliers
+      - ( (100% *13.6%) - (94.4%* 10.3%) ) / (100% - 94.4%) = ~0.69
+    - So roughly 70% of the filled pixels are outliers.
+- Visualized interpolate_background().
+- Generated unit tests for interpolate.py using Claude in tests/test_interpolate.py
+- Implemented vectorized version of interpolate_background: vectorized_interpolate_background.
+  - Extended test_interpolate.py to test the vectorized version using pytest.fixture.
+  - Ran the vectorized version on all 200 samples from the training set of KITTI.
+    - Vectorized Interpolated Results
       - bad-3:   13.8%
       - D1:      13.6%
       - EPE:     3.296 px
       - Density: 100.0%
-      - SGM time per image: 1.58 s (SGM + interpolation)
-    - Observations: 
-      - Density is 100.0% when evaluated against all samples (by construction), and no ValueError was raised. We also notice the runtime being much longer, likely because interpolation was implemented using nested for loops. Expectedly, all three error metrics increased, since we are now including pixels that SGM did not produce an output for, e.g. reflective surfaces or occluded pixels. It is important to note that this is somewhat different to the leaderboard's OCV-SGBM (13.6% vs. 10.9% D1), which suggests that post-processing may be necessary to accurately replicate the original SGM's results on pixels with ground truth, although this is only one possible explanation.
-      - We may also calculate the number of outliers in the pixels filled: 
-        - Before interpolation: 10.3% of 94.4% were outliers
-        - After interpolation: 13.6% of 100% are outliers
-        - ( (100% * 13.6%) - (94.4% * 10.3%) ) / (100% - 94.4%) = ~0.69
-      - So roughly 70% of the filled pixels are outliers. 
-  - Visualized interpolate_background(). 
-  - Generated unit tests for interpolate.py using Claude in tests/test_interpolate.py
-  - Implemented vectorized version of interpolate_background: vectorized_interpolate_background.
-    - Extended test_interpolate.py to test the vectorized version using pytest.fixture.
-    - Ran the vectorized version on all 200 samples from the training set of KITTI. 
-      - Vectorized Interpolated Results
-        - bad-3:   13.8%
-        - D1:      13.6%
-        - EPE:     3.296 px
-        - Density: 100.0%
-        - SGM time per image: 0.24 s
-      - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
-    - Generated unit test of equivalence between the iterative and vectorized versions using Claude.
-  - Freezed exploration notebooks (explore_kitti and explore_sgm)
-  - Refactored codebase: move reusable code from the exploration notebooks into modules. Polished with Claude.
-    - Moved load_occlusion_mask() into dataloaders/kitti.py, and split the PNG decoding out of load() into read_disparity(), so ground truth and saved predictions are read the same way.
-    - Created stereo/ for stereo matching algorithms (used both as baselines and as the network's input).
-      - Moved padded_stereo() into stereo/sgm.py, and added make_raw_sgm(), so the raw SGM settings are defined in one place.
-    - Created scripts/run_sgm.py: precomputes raw SGM for KITTI scenes and saves the disparities in KITTI's format (uint16 PNG, disparity × 256, 0 = invalid), along with settings.json (SGM settings and OpenCV version) and timing.json (per-scene SGM time).
-    - Created scripts/evaluate.py: scores any method's saved predictions (KITTI-format PNGs) on a chosen split (train / val / all, from configs/kitti_split.json).
-      - Fills holes with vectorized interpolate_background() before scoring, then evaluates on all pixels with ground truth, so every method is scored on the same pixels.
-      - Dataset-level metrics come from summed counts (KITTI rule). Also saves per-scene results to a CSV, for finding hard scenes (not for averaging).
-      - Reports density before filling, since it's 100% by construction after.
-      - Timing isn't measured here; it belongs to the method (e.g. run_sgm.py's timing.json).
-    - Moved disparity writer into dataloaders/kitti.py
-  - Created round-trip test for KITTI disparity read/write
-  - Regression check: ran run_sgm.py + evaluate.py --split all, expecting to reproduce the notebook's results (bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%).
-    - Got bad-3 13.4%, D1 13.2%, EPE 3.026 px, density 94.1%. The density drop ruled out PNG rounding (max 1/256 px) as the cause.
-    - Cause: KITTI's format uses a stored 0 for "invalid", so valid SGM disparities below 1/512 px were saved as 0 and read back as holes. Interpolation then filled them, quietly replacing some of SGM's worst errors (disparity 0 where the true disparity is several px) and making the baseline look ~0.4 pts better.
-    - Confirmed: scene 1 alone has 4302 valid SGM pixels with disparity < 1/512.
-    - Fix: save_kitti_disparity() stores valid pixels as at least 1 (1/256 px). Added a test that valid zero disparities stay valid.
-  - Observation: raw SGM outputs a disparity of ~0 for thousands of pixels per image. 0 means infinitely far, so outside the sky it's always wrong. To check later: where these pixels are (sky? padded left border? textureless regions?).
-  - Rerun after fix: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%. Matches the notebook exactly; run_sgm.py and evaluate.py verified.
-  - Fixed configs/kitti_split.json: it stored ranges ([157, 199]), which evaluate.py read as two scene IDs, so the first val run evaluated only 2 scenes. Regenerated it with full ID lists via scripts/make_kitti_split.py.
-  - Raw SGM on val (43 scenes): bad-3 14.9%, D1 14.6%, EPE 3.685 px, density 93.9% (before filling).
-    - About 1 pt worse than on all 200 scenes (D1 13.6%), consistent with val coming mostly from different recording days. Some of the gap may be noise with only 43 scenes.
-  - Lessons learnt about research in general:
+      - SGM time per image: 0.24 s
+    - Outputs are exactly the same, but far faster. SGM itself takes roughly 0.23 s, which means that iterative interpolation takes 1.58 - 0.23 = 1.35 s, whereas vectorized interpolation takes 0.24 - 0.23 = 0.01 s, over 100x faster!
+  - Generated unit test of equivalence between the iterative and vectorized versions using Claude.
+- Freezed exploration notebooks (explore_kitti and explore_sgm)
+- Refactored codebase: move reusable code from the exploration notebooks into modules. Polished with Claude.
+  - Moved load_occlusion_mask() into dataloaders/kitti.py, and split the PNG decoding out of load() into read_disparity(), so ground truth and saved predictions are read the same way.
+  - Created stereo/ for stereo matching algorithms (used both as baselines and as the network's input).
+    - Moved padded_stereo() into stereo/sgm.py, and added make_raw_sgm(), so the raw SGM settings are defined in one place.
+  - Created scripts/run_sgm.py: precomputes raw SGM for KITTI scenes and saves the disparities in KITTI's format (uint16 PNG, disparity × 256, 0 = invalid), along with settings.json (SGM settings and OpenCV version) and timing.json (per-scene SGM time).
+  - Created scripts/evaluate.py: scores any method's saved predictions (KITTI-format PNGs) on a chosen split (train / val / all, from configs/kitti_split.json).
+    - Fills holes with vectorized interpolate_background() before scoring, then evaluates on all pixels with ground truth, so every method is scored on the same pixels.
+    - Dataset-level metrics come from summed counts (KITTI rule). Also saves per-scene results to a CSV, for finding hard scenes (not for averaging).
+    - Reports density before filling, since it's 100% by construction after.
+    - Timing isn't measured here; it belongs to the method (e.g. run_sgm.py's timing.json).
+  - Moved disparity writer into dataloaders/kitti.py
+- Created round-trip test for KITTI disparity read/write
+- Regression check: ran run_sgm.py + evaluate.py --split all, expecting to reproduce the notebook's results (bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%).
+  - Got bad-3 13.4%, D1 13.2%, EPE 3.026 px, density 94.1%. The density drop ruled out PNG rounding (max 1/256 px) as the cause.
+  - Cause: KITTI's format uses a stored 0 for "invalid", so valid SGM disparities below 1/512 px were saved as 0 and read back as holes. Interpolation then filled them, quietly replacing some of SGM's worst errors (disparity 0 where the true disparity is several px) and making the baseline look ~0.4 pts better.
+  - Confirmed: scene 1 alone has 4302 valid SGM pixels with disparity < 1/512.
+  - Fix: save_kitti_disparity() stores valid pixels as at least 1 (1/256 px). Added a test that valid zero disparities stay valid.
+- Observation: raw SGM outputs a disparity of ~0 for thousands of pixels per image. 0 means infinitely far, so outside the sky it's always wrong. To check later: where these pixels are (sky? padded left border? textureless regions?).
+- Rerun after fix: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%. Matches the notebook exactly; run_sgm.py and evaluate.py verified.
+- Fixed configs/kitti_split.json: it stored ranges ([157, 199]), which evaluate.py read as two scene IDs, so the first val run evaluated only 2 scenes. Regenerated it with full ID lists via scripts/make_kitti_split.py.
+- Raw SGM on val (43 scenes): bad-3 14.9%, D1 14.6%, EPE 3.685 px, density 93.9% (before filling).
+  - About 1 pt worse than on all 200 scenes (D1 13.6%), consistent with val coming mostly from different recording days. Some of the gap may be noise with only 43 scenes.
+- Lessons learnt about research in general:
     1. Separate exploring from producing. Jupyter notebooks are great for exploring, but use scripts for actually running things.
-    2. Split code by role. 
+    2. Split code by role.
     3. Define each thing in one place to avoid having things getting out of sync.
     4. Save intermediate results.
     5. Make outputs describe themselves. Save the settings you used to generate the predictions next to the predictions.
     6. Be paranoidly careful. Print metrics right then-and-there, run sanity checks, check edge cases, verify against a known answer, etc.
     7. Document your code well.
-  - Tuned SGM hyperparamters:
-    - Added SGM tuning script and made SGM settings configurable.
-    - Tuned raw SGM on the train split (block size 3/5/7 × num disparities 128/192). Best by D1: block size 5, 128 disparities (D1 13.3% on train), i.e. the existing settings. Raw SGM val results (D1 14.6%) are final.
-    - SGM tuning on the train split (157 scenes):
-      | Block size | Num disparities | D1    | EPE (px) | Time (s/img) |
-      |-----------:|----------------:|------:|---------:|-------------:|
-      | 3          | 128             | 13.8% | 3.261    | 0.23         |
-      | 3          | 192             | 13.9% | 3.468    | 0.33         |
-      | **5**      | **128**         | **13.3%** | **3.183** | **0.22** |
-      | 5          | 192             | 13.3% | 3.430    | 0.33         |
-      | 7          | 128             | 13.5% | 3.235    | 0.23         |
-      | 7          | 192             | 13.5% | 3.504    | 0.33         |
+- Tuned SGM hyperparamters:
+  - Added SGM tuning script and made SGM settings configurable.
+  - Tuned raw SGM on the train split (block size 3/5/7 × num disparities 128/192). Best by D1: block size 5, 128 disparities (D1 13.3% on train), i.e. the existing settings. Raw SGM val results (D1 14.6%) are final.
+  - SGM tuning on the train split (157 scenes):
 
-      - Chose block size 5, 128 disparities (the existing settings). 192 disparities gives the same D1 but worse EPE and is ~50% slower, likely because the wider search adds wrong candidates for KITTI's mostly small disparities.
-    - Saved SGM tuning results to results/ and break D1 ties by speed
+      | Block size | Num disparities |        D1 |  EPE (px) | Time (s/img) |
+      | ---------: | --------------: | --------: | --------: | -----------: |
+      |          3 |             128 |     13.8% |     3.261 |         0.23 |
+      |          3 |             192 |     13.9% |     3.468 |         0.33 |
+      |      **5** |         **128** | **13.3%** | **3.183** |     **0.22** |
+      |          5 |             192 |     13.3% |     3.430 |         0.33 |
+      |          7 |             128 |     13.5% |     3.235 |         0.23 |
+      |          7 |             192 |     13.5% |     3.504 |         0.33 |
+
+    - Chose block size 5, 128 disparities (the existing settings). 192 disparities gives the same D1 but worse EPE and is ~50% slower, likely because the wider search adds wrong candidates for KITTI's mostly small disparities.
+  - Saved SGM tuning results to results/ and break D1 ties by speed
 
 ## 2026-12-04
-  - Scene Flow Driving unpacked in /scratch/gu.nat/datasets/sceneflow: frames_finalpass_webp (922M), disparity (17G). Archives deleted after checking.
-    - Structure: {15mm, 35mm}_focallength / scene_{forwards, backwards} / {fast, slow} / {left, right}. 8 sequences.
-    - 8800 .webp and 8800 .pfm files = 4400 stereo frames × 2 views, matching the page (2 × 2 × (300 + 800)).
-    - Notes for later: hold out whole sequences if validating on Scene Flow (consecutive frames are near-duplicates); check disparity ranges for both focal lengths before choosing SGM's range.
-  - Created and evaluated post-processed SGM:
-    - Created builder make_postprocessed_sgm()
-    - Evaluated post-processed SGM on KITTI:
-      - Scenes:  200 (all)
+
+- Scene Flow Driving unpacked in /scratch/gu.nat/datasets/sceneflow: frames_finalpass_webp (922M), disparity (17G). Archives deleted after checking.
+  - Structure: {15mm, 35mm}*focallength / scene*{forwards, backwards} / {fast, slow} / {left, right}. 8 sequences.
+  - 8800 .webp and 8800 .pfm files = 4400 stereo frames × 2 views, matching the page (2 × 2 × (300 + 800)).
+  - Notes for later: hold out whole sequences if validating on Scene Flow (consecutive frames are near-duplicates); check disparity ranges for both focal lengths before choosing SGM's range.
+- Created and evaluated post-processed SGM:
+  - Created builder make_postprocessed_sgm()
+  - Evaluated post-processed SGM on KITTI:
+    - Scenes:  200 (all)
           bad-3:   12.3%
           D1:      12.1%
           EPE:     2.993 px
           Density: 81.2% (before filling)
-      - Scenes:  43 (val)
+    - Scenes:  43 (val)
           bad-3:   13.4%
           D1:      13.1%
           EPE:     3.337 px
           Density: 79.9% (before filling)
-    - Comparison to raw SGM:
-      |                    | Split | D1     | bad-3	| EPE (px) | Density |
-      |-------------------:|-------|--------|-------|----------|---------|
-      | Raw SGM	           | all	 | 13.6%	| 13.8%	| 3.296	   | 94.4%   |
-      | Post-processed SGM | all	 | 12.1%	| 12.3%	| 2.993	   | 81.2%   |
-      | Raw SGM	           | val	 | 14.6%	| 14.9%	| 3.685	   | 93.9%   |
-      | Post-processed SGM | val	 | 13.1%	| 13.4%	| 3.337	   | 79.9%   |
-    - Observations:
-      - The density is around 13-14% lower.
-      - Post-processing improves D1 by about 1.5% on both splits. 
-      - Narrows gap with leaderboard (12.1% is closer to 10.9%). Remaining gaps likely come from test vs. training settings and different settings.
-      - We may also notice the network this paper proposes needs to beat 13.1% on the validation set to be better than classical post-processing. 
+  - Comparison to raw SGM:
+
+      |                    | Split | D1    | bad-3 | EPE (px) | Density |
+      | -----------------: | ----- | ----- | ----- | -------- | ------- |
+      |            Raw SGM | all   | 13.6% | 13.8% | 3.296    | 94.4%   |
+      | Post-processed SGM | all   | 12.1% | 12.3% | 2.993    | 81.2%   |
+      |            Raw SGM | val   | 14.6% | 14.9% | 3.685    | 93.9%   |
+      | Post-processed SGM | val   | 13.1% | 13.4% | 3.337    | 79.9%   |
+
+  - Observations:
+    - The density is around 13-14% lower.
+    - Post-processing improves D1 by about 1.5% on both splits.
+    - Narrows gap with leaderboard (12.1% is closer to 10.9%). Remaining gaps likely come from test vs. training settings and different settings.
+    - We may also notice the network this paper proposes needs to beat 13.1% on the validation set to be better than classical post-processing.
+  - Installed auto-formatting for markdown files and reformatted lab_notebook.md.
