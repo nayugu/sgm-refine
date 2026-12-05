@@ -3,7 +3,9 @@ import torch
 NUM_CHANNELS = 32
 BLOCK_DILATIONS = [1, 2, 4, 8, 16, 32, 16, 8, 4, 2, 1]
 KERNEL_SIZE = 3
-DISP_SCALE = 128.0  # SGM disparity is divided by this in the input
+DISP_SCALE = (
+    128.0  # Input disparity scaling. Fixed, since trained weights depend on it.
+)
 
 
 class ResidualBlock(torch.nn.Module):
