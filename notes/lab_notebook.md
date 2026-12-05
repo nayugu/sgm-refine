@@ -192,6 +192,5 @@
   - Our receptive field is larger (dilations up to 32), to fix larger SGM failures like textureless regions, not just edges.
 - Decided on model sizes:
   - Main model: 32 channels, 11 residual blocks (one dilated conv each), dilations 1, 2, 4, 8, 16, 32, 16, 8, 4, 2, 1, ~100k params.
-  - Second model: 16 channels (~25k params), to test how small it can go. Optionally 8 channels.
   - Input: SGM disparity (holes set to 0, divided by 128), SGM validity mask, and left RGB (scaled to 0–1).
   - Two heads: a correction (zero-initialized, so the untrained network outputs SGM exactly), and log b for the Laplacian uncertainty.
