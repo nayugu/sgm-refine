@@ -136,3 +136,25 @@
     - Notes for later: hold out whole sequences if validating on Scene Flow (consecutive frames are near-duplicates); check disparity ranges for both focal lengths before choosing SGM's range.
   - Created and evaluated post-processed SGM:
     - Created builder make_postprocessed_sgm()
+    - Evaluated post-processed SGM on KITTI:
+      - Scenes:  200 (all)
+          bad-3:   12.3%
+          D1:      12.1%
+          EPE:     2.993 px
+          Density: 81.2% (before filling)
+      - Scenes:  43 (val)
+          bad-3:   13.4%
+          D1:      13.1%
+          EPE:     3.337 px
+          Density: 79.9% (before filling)
+    - Comparison to raw SGM:
+      |                    | Split | D1     | bad-3	| EPE (px) | Density |
+      |-------------------:|-------|--------|-------|----------|---------|
+      | Raw SGM	           | all	 | 13.6%	| 13.8%	| 3.296	   | 94.4%   |
+      | Post-processed SGM | all	 | 12.1%	| 12.3%	| 2.993	   | 81.2%   |
+      | Raw SGM	           | val	 | 14.6%	| 14.9%	| 3.685	   | 93.9%   |
+      | Post-processed SGM | val	 | 13.1%	| 13.4%	| 3.337	   | 79.9%   |
+    - Observations:
+      - Post-processing improves D1 by about 1.5% on both splits. 
+      - Narrows gap with leaderboard (12.1% is closer to 10.9%). Remaining gaps likely come from test vs. training settings and different settings.
+      - We may also notice the network this paper proposes needs to beat 13.1% on the validation set to be better than classical post-processing. 
