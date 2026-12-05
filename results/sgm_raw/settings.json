@@ -1,0 +1,14 @@
+{
+  "opencv_version": "5.1.0",
+  "minDisparity": 0,
+  "numDisparities": 128,
+  "blockSize": 5,
+  "P1": 600,
+  "P2": 2400,
+  "disp12MaxDiff": -1,
+  "uniquenessRatio": 0,
+  "speckleWindowSize": 0,
+  "speckleRange": 32,
+  "mode": 1,
+  "padding": "left by numDisparities, then cropped"
+}
