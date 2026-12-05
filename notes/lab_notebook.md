@@ -196,3 +196,4 @@
   - Two heads: a correction (zero-initialized, so the untrained network outputs SGM exactly), and log b for the Laplacian uncertainty.
 - Implemented RefineNet (models/refine_net.py): pre-activation residual blocks, 2-channel zero-initialized head (correction, log b).
   - Params: 8 ch = 7,130; 16 ch = 26,930; 32 ch = 104,546.
+- Used Claude to generate unit tests for RefineNet.
