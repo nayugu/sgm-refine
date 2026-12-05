@@ -106,6 +106,17 @@ def main():
     print(f"Density: {totals['num_pred_valid'] / n:.1%} (before filling)")
     print(f"Per-scene results: {csv_path}")
 
+    summary = {
+        "split": args.split,
+        "scenes": len(scene_ids),
+        "bad3": totals["bad"] / n,
+        "d1": totals["outliers"] / n,
+        "epe": totals["err_sum"] / n,
+        "density": totals["num_pred_valid"] / n,
+    }
+    with open(pred_dir / f"summary_{args.split}.json", "w") as f:
+        json.dump(summary, f, indent=2)
+
 
 if __name__ == "__main__":
     main()
