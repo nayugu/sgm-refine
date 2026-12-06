@@ -207,3 +207,4 @@
     - Clamp min, max = -5, 5, which maps to a range of roughly 0.007, 148 for b.
   - With weights, divides by the total weight over valid pixels, so weights change the balance between pixels, not the loss's overall scale.
     - Denominator clamped to at least 1e-8, so a crop with no ground truth can't produce nan.
+  - Wrote unit tests for Laplacian NLL, of which 6 where written by Claude with instruction.
