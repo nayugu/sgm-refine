@@ -203,7 +203,7 @@
     b = exp(log_b) equals the absolute error. Averaged over pixels with ground
     truth, or a weighted average if weight is given.
 
-  - Clamped log_b at the suggestion of Claude to prevent overflow during exponentiation
+  - Clamped log_b at the suggestion of Claude to prevent overflow during exponentiation.
     - Clamp min, max = -5, 5, which maps to a range of roughly 0.007, 148 for b.
   - With weights, divides by the total weight over valid pixels, so weights change the balance between pixels, not the loss's overall scale.
     - Denominator clamped to at least 1e-8, so a crop with no ground truth can't produce nan.
