@@ -1,5 +1,8 @@
 import torch
 
+LOG_B_MIN = -5.0
+LOG_B_MAX = 5.0
+
 
 def laplacian_nll(refined, log_b, gt, mask, weight=None):
     """Masked Laplacian negative log-likelihood.
@@ -19,4 +22,15 @@ def laplacian_nll(refined, log_b, gt, mask, weight=None):
     Returns:
         Scalar tensor: the (weighted) mean loss over valid pixels.
     """
-    pass
+
+    assert refined.shape == log_b.shape == gt.shape == mask.shape
+
+    log_b = torch.clamp(log_b, LOG_B_MIN, LOG_B_MAX)
+
+    if weight is None:
+        weight = torch.ones_like(gt)
+
+    per_pixel = torch.abs(refined - gt) * torch.exp(-log_b) + log_b
+    weight = torch.where(mask, weight, 0.0)
+
+    return torch.sum(weight * per_pixel) / torch.clamp(torch.sum(weight), min=1e-8)

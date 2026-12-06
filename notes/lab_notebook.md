@@ -197,3 +197,13 @@
 - Implemented RefineNet (models/refine_net.py): pre-activation residual blocks, 2-channel zero-initialized head (correction, log b).
   - Params: 8 ch = 7,130; 16 ch = 26,930; 32 ch = 104,546.
 - Used Claude to generate unit tests for RefineNet.
+
+- Implemented Masked Laplacian negative log-likelihood loss at model/losses.py. Rationale in proposal.
+  - Per pixel: |refined - gt| * exp(-log_b) + log_b, which is minimized when
+    b = exp(log_b) equals the absolute error. Averaged over pixels with ground
+    truth, or a weighted average if weight is given.
+
+  - Clamped log_b at the suggestion of Claude to prevent overflow during exponentiation
+    - Clamp min, max = -5, 5, which maps to a range of roughly 0.007, 148 for b.
+  - With weights, divides by the total weight over valid pixels, so weights change the balance between pixels, not the loss's overall scale.
+    - Denominator clamped to at least 1e-8, so a crop with no ground truth can't produce nan.
