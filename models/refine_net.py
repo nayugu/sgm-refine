@@ -50,6 +50,11 @@ class RefineNet(torch.nn.Module):
 
     def __init__(self, in_channels=5, channels=NUM_CHANNELS, dilations=BLOCK_DILATIONS):
         super().__init__()
+        self.config = {
+            "in_channels": in_channels,
+            "channels": channels,
+            "dilations": list(dilations),
+        }
         self.stem = torch.nn.Conv2d(in_channels, channels, KERNEL_SIZE, padding=1)
         self.blocks = torch.nn.Sequential(
             *[ResidualBlock(d, channels=channels) for d in dilations]
