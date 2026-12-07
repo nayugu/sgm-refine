@@ -243,3 +243,12 @@
 - Added runs/ to .gitignore; run folders were already tracked, so removed them from Git with git rm -r --cached runs
 
 Next: cluster setup, boundary weights, Scene Flow pipeline.
+
+## 2026-12-07
+
+- Cluster setup (Explorer): repo cloned to ~/projects/sgm-refine; Python 3.13.5 (only module available) with a venv.
+  - The default PyTorch 2.14.1 failed: the GPU driver supports only CUDA 12.3. Installed torch 2.5.1+cu121 instead (Mac uses 2.14.1).
+  - courses-gpu partition (24 h limit) works; GPU: Tesla V100-SXM2-32GB.
+  - Copied KITTI to cluster scratch (rsync via the xfer node). Ran run_sgm.py on the cluster.
+    - Regression check (evaluate.py --split all) matches the Mac exactly: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%.
+    - SGM time: 0.461 s/image on a 2-core cluster node vs. 0.23 s on the Mac. Runtime comparisons must use the same hardware.
