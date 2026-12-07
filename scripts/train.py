@@ -296,6 +296,7 @@ def main():
 
     model = RefineNet(channels=args.channels).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.iters)
 
     start_iter = initialize(model, optimizer, args, device)
     train_loader, val_loader = make_dataloaders(args)
@@ -319,6 +320,7 @@ def main():
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+        scheduler.step()
 
         if it % args.log_every == 0:
             elapsed = time.perf_counter() - start_time
