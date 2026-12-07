@@ -233,3 +233,11 @@
   - The loss and error fell steadily, so the pipeline (data, model, loss, optimizer) works, and the network has enough capacity. This shows memorization only, not generalization.
   - The starting D1 (19.7%) is higher than interpolated SGM because the untrained network outputs SGM with holes as 0. Compare against the interpolated SGM baselines.
   - Negative losses are expected: log b < 0 once the predicted uncertainty drops below 1 px.
+- Speed test on KITTI (1000 iters, batch 8, crop 256x512, MacBook MPS):
+  - 0 workers: 14:40 (~0.88 s/iter). 4 workers: 16:03 (~0.96 s/iter), slower because workers restarted every epoch (before persistent_workers was added).
+  - 20k iters would take ~5 h on the Mac; too slow for several runs. Decision: train on the cluster.
+- Validation after 1000 iters: D1 14.4% / EPE 2.92 px (0 workers), D1 13.6% / EPE 2.65 px (4 workers), vs. interpolated raw SGM 14.6% / 3.69 px.
+  - EPE already beats both SGM baselines; D1 just passed raw SGM.
+  - Same seed but different results (workers change the data order): ~1 pt of run-to-run noise. Don't over-read small differences between runs.
+- Added elapsed time to train_log.csv, and persistent_workers to both DataLoaders.
+- Added runs/ to .gitignore; run folders were already tracked, so removed them from Git with git rm -r --cached runs
