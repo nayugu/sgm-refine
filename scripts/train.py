@@ -10,7 +10,7 @@ Usage (from the repo root):
         --run-dir runs/kitti_overfit --overfit --iters 1000 --val-every 100
 
     # Continue a run that stopped
-    python -m scripts.train ... --run-dir runs/kitti_c32 --resume
+    python -m scripts.train --run-dir runs/kitti_c32 --resume --iters 30000
 
     # New run starting from trained weights (e.g. fine-tuning)
     python -m scripts.train ... --run-dir runs/kitti_ft --init-from runs/sceneflow_c32/last.pt
@@ -20,6 +20,7 @@ import argparse
 import csv
 import json
 import os
+import time
 from pathlib import Path
 
 import torch
@@ -231,11 +232,16 @@ def make_dataloaders(args):
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=args.num_workers,
+        persistent_workers=args.num_workers > 0,
         drop_last=False,
     )
     # Full images vary slightly in size, so they can't be stacked: batch size 1.
     val_loader = DataLoader(
-        val_dataset, batch_size=1, shuffle=False, num_workers=args.num_workers
+        val_dataset,
+        batch_size=1,
+        shuffle=False,
+        num_workers=args.num_workers,
+        persistent_workers=args.num_workers > 0,
     )
     return train_loader, val_loader
 
@@ -297,6 +303,7 @@ def main():
     data_iter = iter(train_loader)
     model.train()
 
+    start_time = time.perf_counter()
     for it in range(start_iter, args.iters):
         # One batch per iteration; start a new pass when the data runs out.
         try:
@@ -314,9 +321,11 @@ def main():
         optimizer.step()
 
         if it % args.log_every == 0:
-            print(f"iter {it:6d} | train loss {loss.item():.4f}")
+            elapsed = time.perf_counter() - start_time
+            print(f"iter {it:6d} | train loss {loss.item():.4f} | {elapsed:.0f} s")
             append_csv(
-                args.run_dir / "train_log.csv", {"iter": it, "loss": loss.item()}
+                args.run_dir / "train_log.csv",
+                {"iter": it, "loss": loss.item(), "elapsed_s": elapsed},
             )
 
         is_last = it == args.iters - 1
