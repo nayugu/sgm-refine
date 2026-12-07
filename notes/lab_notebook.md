@@ -252,3 +252,23 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Copied KITTI to cluster scratch (rsync via the xfer node). Ran run_sgm.py on the cluster.
     - Regression check (evaluate.py --split all) matches the Mac exactly: bad-3 13.8%, D1 13.6%, EPE 3.296 px, density 94.4%.
     - SGM time: 0.461 s/image on a 2-core cluster node vs. 0.23 s on the Mac. Runtime comparisons must use the same hardware.
+- First full training run (runs/kitti_c32): RefineNet 32 ch, KITTI only, 20k iters, batch 8, lr 1e-3, crop 256x512, no boundary weighting. Cluster: V100, ~0.46 s/iter (~2.5 h).
+  - Final checkpoint (iter 19999) on val: D1 9.4%, bad-3 9.7%, EPE 1.70 px.
+  - vs. post-processed SGM (13.1% / 3.34 px): D1 -3.7 pts (~28% fewer outliers), EPE about half.
+  - Later need to confirm with predict.py + evaluate.py, so all rows of the results table use the same evaluation code.
+  - Noticed that it learned quickly and then plateaued, with large fluctuations near the end. This suggests the step sizes were too large to continue optimization.
+    - Hence, added a cosine annealing LR scheduler to train.py.
+- Created new Jupyter notebook to explore Scene Flow:
+  - We may observe that the two focal lengths give images of the same shape and dtype, but the 15mm focal length is much more zoomed out.
+  - Disparity distributions on samples by percentiles [1, 50, 99]:
+    35mm [  1.18628502  44.85857391 264.51272583]
+    15mm [  0.53425848  39.54249954 264.51306152]
+  - ~27% of pixels exceed SGM's 128-disparity range, all in the near road at the bottom. Found that cropping to the first 384 rows resolves almost all issues. The only exceptions were images with tree branches near the left edge, which would be invisible from the right camera anyway.
+  - Ran padded raw SGM on the samples, with the same config as the KITTI notebook.
+      Frames:  24
+      bad-3:   25.9%
+      D1:      25.3%
+      EPE:     7.525 px
+  - This is far worse than on KITTI! Probably because almost all pixels have a ground truth, so SGM is graded everywhere, including the fine details and edges that KITTI's sparse ground truth rarely covers. Great news for pretraining!
+  - We see that SGM struggles predictably. It errs on predicting the fine details in the trees (particularly around the edges), as well as areas with uniform color, such as the shadowed foreground. The errors form halos around objects, which are precisely SGM's classic edge fattening.
+- Polished today's notebook entries with Claude.
