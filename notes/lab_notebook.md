@@ -241,3 +241,5 @@
   - Same seed but different results (workers change the data order): ~1 pt of run-to-run noise. Don't over-read small differences between runs.
 - Added elapsed time to train_log.csv, and persistent_workers to both DataLoaders.
 - Added runs/ to .gitignore; run folders were already tracked, so removed them from Git with git rm -r --cached runs
+
+Next: cluster setup, boundary weights, Scene Flow pipeline.
