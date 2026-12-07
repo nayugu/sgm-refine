@@ -257,13 +257,20 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - vs. post-processed SGM (13.1% / 3.34 px): D1 -3.7 pts (~28% fewer outliers), EPE about half.
   - Later need to confirm with predict.py + evaluate.py, so all rows of the results table use the same evaluation code.
   - Noticed that it learned quickly and then plateaued, with large fluctuations near the end. This suggests the step sizes were too large to continue optimization.
+    - D1 plateaus around 8.3–10% after ~10k iters; val loss stays flat (no clear overfitting). The final checkpoint (9.4%) landed on a high fluctuation.
     - Hence, added a cosine annealing LR scheduler to train.py.
+    - Scheduler state is saved in last.pt and restored on resume. Resume now always uses the saved total, since extending a cosine run doesn't work cleanly (to train longer, start a new run).
+  - Launched runs/kitti_c32_cos: same settings, with cosine annealing.
 - Created new Jupyter notebook to explore Scene Flow:
   - We may observe that the two focal lengths give images of the same shape and dtype, but the 15mm focal length is much more zoomed out.
+  - Pillow reads the PFM files correctly, including orientation (checked: the near-leaves mask lines up with the image).
+  - No NaNs in the 24 sample disparity maps. The loader will still mask non-finite values, since the dataset page warns they occur.
   - Disparity distributions on samples by percentiles [1, 50, 99]:
     35mm [  1.18628502  44.85857391 264.51272583]
     15mm [  0.53425848  39.54249954 264.51306152]
   - ~27% of pixels exceed SGM's 128-disparity range, all in the near road at the bottom. Found that cropping to the first 384 rows resolves almost all issues. The only exceptions were images with tree branches near the left edge, which would be invisible from the right camera anyway.
+  - Decision: use both focal lengths, and all directions and speeds. With the crop, both stay within SGM's range.
+  - Scene Flow validation (one held-out sequence) is only for monitoring: all Driving sequences likely share the same virtual town, so it isn't independent.
   - Ran padded raw SGM on the samples, with the same config as the KITTI notebook.
       Frames:  24
       bad-3:   25.9%
@@ -272,3 +279,8 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - This is far worse than on KITTI! Probably because almost all pixels have a ground truth, so SGM is graded everywhere, including the fine details and edges that KITTI's sparse ground truth rarely covers. Great news for pretraining!
   - We see that SGM struggles predictably. It errs on predicting the fine details in the trees (particularly around the edges), as well as areas with uniform color, such as the shadowed foreground. The errors form halos around objects, which are precisely SGM's classic edge fattening.
 - Polished today's notebook entries with Claude.
+- Plan:
+  - runs/kitti_c32_cos: KITTI only, 20k iters, cosine (the "no pretraining" ablation and fallback).
+  - runs/sceneflow_c32: Scene Flow pretraining, 20k iters, lr 1e-3, cosine.
+  - runs/sceneflow_kitti_c32: KITTI fine-tuning, 10k iters, lr 2e-4, cosine, --init-from sceneflow_c32 (main result).
+  - Next code: Scene Flow loader + dataset class, run_sgm.py Scene Flow mode, boundary weights, predict.py.
