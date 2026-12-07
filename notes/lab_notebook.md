@@ -284,3 +284,11 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - runs/sceneflow_c32: Scene Flow pretraining, 20k iters, lr 1e-3, cosine.
   - runs/sceneflow_kitti_c32: KITTI fine-tuning, 10k iters, lr 2e-4, cosine, --init-from sceneflow_c32 (main result).
   - Next code: Scene Flow loader + dataset class, run_sgm.py Scene Flow mode, boundary weights, predict.py.
+- Planned ablations:
+  - A (main result): Scene Flow pretraining -> KITTI fine-tuning, with boundary weights.
+  - B: same as A, without boundary weights. A vs. B tests boundary weighting.
+  - C: KITTI only, without boundary weights (runs/kitti_c32_cos). B vs. C tests pretraining. Also the fallback.
+  - Each comparison changes exactly one thing. A and B can run in parallel on courses-gpu.
+  - Training budgets differ: C is 20k KITTI iters, while A and B are 20k Scene Flow + 10k KITTI. This is the usual way to compare pretraining; state it in the paper.
+  - Boundary weights need to be implemented before Scene Flow pretraining, since A uses them.
+  - Dropped due to time, to mention as future work: the dilated-convolution ablation, and the 16-channel model.
