@@ -9,8 +9,8 @@ Usage (from the repo root):
     python -m scripts.train --dataset kitti --root $KITTI --sgm-dir $DATA/kitti_sgm_raw \
         --run-dir runs/kitti_overfit --overfit --iters 1000 --val-every 100
 
-    # Continue a run that stopped
-    python -m scripts.train --run-dir runs/kitti_c32 --resume --iters 30000
+    # Continues an interrupted run to its planned end; to train longer, start a new run.
+    python -m scripts.train --run-dir runs/kitti_c32_cos --resume
 
     # New run starting from trained weights (e.g. fine-tuning)
     python -m scripts.train ... --run-dir runs/kitti_ft --init-from runs/sceneflow_c32/last.pt
@@ -32,7 +32,7 @@ from models.losses import laplacian_nll
 from models.refine_net import RefineNet
 
 # Settings a resumed run may change; everything else comes from config.json.
-RESUME_OVERRIDABLE = {"iters", "resume", "run_dir", "num_workers", "root", "sgm_dir"}
+RESUME_OVERRIDABLE = {"resume", "run_dir", "num_workers", "root", "sgm_dir"}
 
 
 def parse_args():
@@ -158,10 +158,10 @@ def save_checkpoint(obj, path):
     os.replace(tmp, path)
 
 
-def initialize(model, optimizer, args, device):
+def initialize(model, optimizer, scheduler, args, device):
     """Set up the run folder and the starting weights.
 
-    - resume: continue the existing run in run_dir (model, optimizer, iteration).
+    - resume: continue the existing run in run_dir (model, optimizer, scheduler, iteration).
     - init_from: new run, starting from a checkpoint's weights, fresh optimizer.
     - otherwise: new run from scratch.
 
@@ -178,6 +178,7 @@ def initialize(model, optimizer, args, device):
         check_config(ckpt, model)
         model.load_state_dict(ckpt["state_dict"])
         optimizer.load_state_dict(ckpt["optimizer"])
+        scheduler.load_state_dict(ckpt["scheduler"])
         start_iter = ckpt["iter"] + 1
         print(f"Resumed {args.run_dir} at iteration {start_iter}")
         return start_iter
@@ -298,7 +299,7 @@ def main():
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.iters)
 
-    start_iter = initialize(model, optimizer, args, device)
+    start_iter = initialize(model, optimizer, scheduler, args, device)
     train_loader, val_loader = make_dataloaders(args)
 
     data_iter = iter(train_loader)
@@ -324,10 +325,13 @@ def main():
 
         if it % args.log_every == 0:
             elapsed = time.perf_counter() - start_time
-            print(f"iter {it:6d} | train loss {loss.item():.4f} | {elapsed:.0f} s")
+            lr = scheduler.get_last_lr()[0]
+            print(
+                f"iter {it:6d} | train loss {loss.item():.4f} | lr {lr:.2e} | {elapsed:.0f} s"
+            )
             append_csv(
                 args.run_dir / "train_log.csv",
-                {"iter": it, "loss": loss.item(), "elapsed_s": elapsed},
+                {"iter": it, "loss": loss.item(), "lr": lr, "elapsed_s": elapsed},
             )
 
         is_last = it == args.iters - 1
@@ -344,6 +348,7 @@ def main():
                     "model_config": model.config,
                     "state_dict": model.state_dict(),
                     "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
                     "iter": it,
                 },
                 args.run_dir / "last.pt",
