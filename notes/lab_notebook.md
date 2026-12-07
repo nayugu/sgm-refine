@@ -211,5 +211,25 @@
 
 ## 2026-12-06
 
-- Implemented KittiRefineDataset in kitti_refine.py.
+- Implemented KittiRefineDataset in dataloaders/kitti_refine.py.
   - Generated unit tests with Claude.
+  - Returns (x, gt, mask, scene_id). x is 5 channels: SGM disparity / DISP_SCALE (holes = 0), SGM mask, left RGB / 255. DISP_SCALE is imported from the model, so the scaling is defined in one place.
+  - Training uses random crops; validation and prediction use full images (crop_size=None).
+  - Wrote a small random_crop() instead of using torchvision's, so the input, ground truth, and mask are always cut at the same location, and crops are easy to bias later if needed.
+  - Crop size: 256 x 512. Fits KITTI's ~375 x 1242 images, is clearly larger than the ~190 px receptive field, and is a common choice (e.g. PSMNet).
+- Implemented scripts/train.py.
+  - One folder per run (--run-dir) with config.json, train_log.csv, val_log.csv, and last.pt. A new run refuses to overwrite an existing folder.
+  - Training length in iterations, not epochs (one KITTI epoch is only ~20 iterations at batch size 8).
+  - --resume continues a run using its saved config.json; only --iters, paths, and --num-workers can change. --init-from starts a new run from a checkpoint's weights (for fine-tuning).
+  - Decision: use the final checkpoint, not the best by validation D1. KITTI val is also where we report results, so selecting by it would be leakage. Validation is for monitoring only.
+- Overfitting test (--overfit: train and validate on training scene 0):
+
+  | Iteration |    D1 | EPE (px) |
+  | --------: | ----: | -------: |
+  |         0 | 19.7% |    5.381 |
+  |       999 | 12.1% |    2.149 |
+  |      5999 |  6.9% |    1.094 |
+
+  - The loss and error fell steadily, so the pipeline (data, model, loss, optimizer) works, and the network has enough capacity. This shows memorization only, not generalization.
+  - The starting D1 (19.7%) is higher than interpolated SGM because the untrained network outputs SGM with holes as 0. Compare against the interpolated SGM baselines.
+  - Negative losses are expected: log b < 0 once the predicted uncertainty drops below 1 px.

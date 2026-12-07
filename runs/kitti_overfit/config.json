@@ -1,0 +1,21 @@
+{
+  "dataset": "kitti",
+  "root": "/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/kitti/data_scene_flow/training",
+  "sgm_dir": "/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/kitti_sgm_raw",
+  "run_dir": "runs/kitti_overfit",
+  "channels": 32,
+  "lr": 0.001,
+  "batch_size": 8,
+  "iters": 1000,
+  "crop_size": [
+    256,
+    512
+  ],
+  "seed": 0,
+  "val_every": 100,
+  "log_every": 50,
+  "num_workers": 0,
+  "overfit": true,
+  "init_from": null,
+  "resume": false
+}
