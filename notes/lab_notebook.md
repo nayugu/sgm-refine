@@ -347,3 +347,17 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
 - Next: KITTI fine-tuning (10k iters, lr 2e-4, cosine), predict.py, and the paper!
   - A: runs/sceneflow_kitti_c32_bw, --init-from runs/sceneflow_c32_bw/last.pt
   - B: runs/sceneflow_kitti_c32, --init-from runs/sceneflow_c32/last.pt, --boundary-weight 1
+
+## 2026-12-08
+
+- Scene Flow pretraining finished (20k iters, val):
+  - A (sceneflow_c32_bw): D1 45.7% -> 38.2%, EPE 18.15 -> 7.45 px.
+  - B (sceneflow_c32): D1 45.7% -> 38.4%, EPE 18.15 -> 7.21 px.
+  - D1 did improve by ~7.5 pts, mostly in the second half as the lr decayed. A and B are essentially tied, so boundary weighting made no measurable difference on Scene Flow.
+- Run D (kitti_c32_cos_crop320) finished: D1 7.61%, bad-3 7.84%, EPE 1.50 px, vs. C's 8.14% / 8.39% / 1.60. Over the last 4k iters, D stayed within 7.58–7.71% and C within 8.12–8.27%, so the ~0.5 pt gain is likely real.
+  - Below the 1 pt threshold, so did not rerun Scene Flow pretraining with larger crops.
+- Decided to fine-tune A and B with both crops, and report all of them, so no crop is chosen by looking at KITTI val.
+  - 256x512: sceneflow_kitti_c32_bw and sceneflow_kitti_c32, compared with C.
+  - 320x640: sceneflow_kitti_c32_bw_crop320 and sceneflow_kitti_c32_crop320, compared with D.
+  - Chose 320x640 as the main configuration before seeing the fine-tuning results, since it was hypothesized in advance and D supports it.
+- Launched KITTI fine-tuning for A and B at 256x512 (10k iters, lr 2e-4, cosine). The 320x640 pair runs after them, because of the 2-job limit.
