@@ -310,3 +310,10 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Local test on the 24 sample frames: ~0.2 s/frame on the Mac.
   - Launched SGM on all 4,400 frames on the cluster (slurm/sgm.sbatch, courses partition).
   - Slurm logs were buffered (Python block-buffers output to files); changed to python -u in job scripts to allow for live printing.
+  - Inspected the data: all 8 sequences render the same continuous drive, so a frame's number gives its position along the drive (e.g. 15mm and 35mm frame 0001 had identical disparity statistics). Holding out a whole sequence would leak.
+    - Verified sequence lengths on the cluster: fast 300 frames, slow 800.
+    - Decision: split by position along the drive (configs/sceneflow_split.json). The last 15% of every sequence is validation, and the 5% before it is dropped as a buffer, so near-duplicate frames at the cutoff don't end up in both sets. Expected: ~3,520 train, ~660 val frames.
+  - Implemented SceneFlowRefineDataset (dataloaders/sceneflow_refine.py): same sample format as KITTI, frames passed in from split_frames.
+  - Added Scene Flow mode to train.py, with an empty-split check, and --overfit support.
+    - make_dataloaders now runs before initialize, so a data error can't leave a half-created run folder.
+  - Smoke test on the Mac (--overfit, 20 iters): runs end to end. Starting D1 23.5% matches SGM on Scene Flow (zero-initialized head).
