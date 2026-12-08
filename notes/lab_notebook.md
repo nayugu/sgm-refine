@@ -292,3 +292,8 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Training budgets differ: C is 20k KITTI iters, while A and B are 20k Scene Flow + 10k KITTI. This is the usual way to compare pretraining; state it in the paper.
   - Boundary weights need to be implemented before Scene Flow pretraining, since A uses them.
   - Dropped due to time, to mention as future work: the dilated-convolution ablation, and the 16-channel model.
+- Implemented boundary_weights() in models/losses.py: Sobel edges on the ground truth (only in fully valid 3x3 windows), spread with a peak-normalized Gaussian; weight = 1 + (boundary_weight - 1) * band.
+  - The defaults were tuned by eye on the Scene Flow sample (training data), such that the road is not included in the weight map, but there is enough margin around edges to cover SGM's halos. Found that threshold=2.5 px, sigma=1.5 px, boundary_weight=3 work well.
+  - Foliage gets heavily weighted (many real depth jumps between leaves). Defensible, since SGM's errors concentrate there too, but it means the weighting is partly "foliage weighting."
+  - On KITTI, boundaries are only partly detected, since sparse ground truth rarely gives fully valid 3x3 windows at edges.
+  - Lowered edge weight default from 3 to 2, since SGM's errors on Scene Flow are also large away from edges (shadowed road, scanline streaks), and the boundary band already covers much of the image through foliage.
