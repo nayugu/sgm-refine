@@ -14,5 +14,5 @@ module load python/3.13.5
 source .venv/bin/activate
 
 echo "Job $SLURM_JOB_ID on $(hostname), started $(date)"
-python -m scripts.run_sgm "$@"
+python -u -m scripts.run_sgm "$@"
 echo "Finished $(date)"

@@ -18,6 +18,6 @@ source .venv/bin/activate
 echo "Job $SLURM_JOB_ID on $(hostname), started $(date)"
 nvidia-smi --query-gpu=name,driver_version --format=csv
 
-python -m scripts.train --num-workers 4 "$@"
+python -u -m scripts.train --num-workers 4 "$@"
 
 echo "Finished $(date)"
