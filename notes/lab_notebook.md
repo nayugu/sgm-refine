@@ -301,3 +301,5 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Final checkpoint (iter 19999) on val: D1 8.1%, bad-3 8.4%, EPE 1.60 px.
   - Stable: D1 within 8.12–8.27% over the last 4k iters (constant lr: 8.3–10%).
   - vs. post-processed SGM: D1 -5.0 pts (38% fewer outliers), EPE about half.
+- Created Sceneflow pipeline:
+  - Implemented sceneflow.py and generated unit tests with Claude.
