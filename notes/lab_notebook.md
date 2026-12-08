@@ -360,4 +360,6 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - 256x512: sceneflow_kitti_c32_bw and sceneflow_kitti_c32, compared with C.
   - 320x640: sceneflow_kitti_c32_bw_crop320 and sceneflow_kitti_c32_crop320, compared with D.
   - Chose 320x640 as the main configuration before seeing the fine-tuning results, since it was hypothesized in advance and D supports it.
-- Launched KITTI fine-tuning for A and B at 256x512 (10k iters, lr 2e-4, cosine). The 320x640 pair runs after them, because of the 2-job limit.
+- Launched KITTI fine-tuning for A and B at 256x512 (10k iters, lr 2e-4, cosine). The 320x640 pair runs after them, since we are limited to running 2 jobs.
+- Changed plan: also pretrain at 320x640 (sceneflow_c32_bw_crop320, sceneflow_c32_crop320), so the main configuration uses 320x640 in both stages.
+  - Stayed at 320x640 rather than larger: it has a matching KITTI-only baseline (D), most of the context benefit (~29% of pixels see their full receptive field), and safe memory/time on the P100. Larger crops are future work.
