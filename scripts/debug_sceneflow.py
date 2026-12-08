@@ -54,7 +54,7 @@ def main():
         "val": val_frames[:: max(1, len(val_frames) // args.num_frames)],
     }
 
-    ckpt = torch.load(args.checkpoint, map_location=device)
+    ckpt = torch.load(args.checkpoint, map_location=device, weights_only=True)
     trained = RefineNet(**ckpt["model_config"]).to(device)
     trained.load_state_dict(ckpt["state_dict"])
     untrained = RefineNet(**ckpt["model_config"]).to(device)  # returns SGM as is
