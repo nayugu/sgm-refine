@@ -16,9 +16,9 @@ def read_pfm_disparity(path):
         path: Path to the .pfm file.
 
     Returns:
-        (disp, valid): (H, W) float32 NumPy array, disparity in pixels, with
-        invalid (non-finite) pixels set to 0; and (H, W) bool NumPy array,
-        True where the disparity is valid.
+        (disp, valid): (H, W) float32 NumPy array, disparity in pixels, with \
+        invalid (non-finite) pixels set to 0; and (H, W) bool NumPy array, \
+        True where the disparity is valid.\
     """
     disp = np.array(Image.open(path), dtype=np.float32)
     valid = np.isfinite(disp)
@@ -48,10 +48,10 @@ def load(root: Path, left_path: Path, crop=CROP_ROWS, max_disp=MAX_DISP):
         max_disp: Ground truth above this disparity is marked invalid.
 
     Returns:
-        (left, right, disp, valid): left and right are (crop, W, 3) uint8 NumPy
-        arrays. disp is (crop, W) float32 ground-truth disparity in pixels,
-        and valid is (crop, W) bool, True where the ground truth is finite
-        and at most max_disp.
+        (left, right, disp, valid): left and right are (crop, W, 3) uint8 NumPy \
+        arrays. disp is (crop, W) float32 ground-truth disparity in pixels, \
+        and valid is (crop, W) bool, True where the ground truth is finite \
+        and at most max_disp. \
     """
     root = Path(root)
     left_path = Path(left_path)
@@ -70,7 +70,7 @@ def list_frames(root: Path, focal_lengths=None, stride=1):
 
     Args:
         root: Scene Flow root folder.
-        focal_lengths: Optional list of focal-length folder names to keep,
+        focal_lengths: Optional list of focal-length folder names to keep, \
             e.g. ["15mm_focallength"]. None keeps all.
         stride: Keep every `stride`-th frame (1 keeps all).
 
