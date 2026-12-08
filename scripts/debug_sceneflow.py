@@ -1,4 +1,15 @@
-from pathlib import Path
+"""Debug Scene Flow pretraining: does the model improve on training frames?
+
+Compares a checkpoint with the untrained network (which returns SGM
+unchanged) on a sample of training frames and of validation frames.
+
+Usage (from the repo root):
+    python -m scripts.debug_sceneflow --checkpoint runs/sceneflow_c32/last.pt \
+        --root $SCENEFLOW --sgm-dir $DATA/sceneflow_sgm_raw
+"""
+
+import argparse
+import json
 
 import torch
 from torch.utils.data import DataLoader
@@ -6,22 +17,57 @@ from torch.utils.data import DataLoader
 from dataloaders.sceneflow import list_frames, split_frames
 from dataloaders.sceneflow_refine import SceneFlowRefineDataset
 from models.refine_net import RefineNet
-from scripts.train import validate
+from scripts.train import pick_device, validate
 
-root, sgm_dir = (
-    "/scratch/gu.nat/datasets/sceneflow",
-    "/scratch/gu.nat/datasets/sceneflow_sgm_raw",
-)
-lengths = {"fast": 300, "slow": 800}
-train_frames, val_frames = split_frames(list_frames(Path(root)), lengths, 0.15, 0.05)
 
-ckpt = torch.load("runs/sceneflow_c32/last.pt", map_location="cuda")
-model = RefineNet(**ckpt["model_config"]).cuda()
-model.load_state_dict(ckpt["state_dict"])
+def evaluate(model, root, sgm_dir, frames, device):
+    dataset = SceneFlowRefineDataset(root, sgm_dir, frames, crop_size=None)
+    return validate(model, DataLoader(dataset, batch_size=1), device)
 
-# 100 training frames, spread along the drive, as full frames.
-sample = train_frames[:: len(train_frames) // 100]
-loader = DataLoader(
-    SceneFlowRefineDataset(root, sgm_dir, sample, crop_size=None), batch_size=1
-)
-print("train frames:", validate(model, loader, torch.device("cuda")))
+
+def main():
+    parser = argparse.ArgumentParser(description="Debug Scene Flow pretraining.")
+    parser.add_argument("--checkpoint", required=True, help="Checkpoint to evaluate.")
+    parser.add_argument("--root", required=True, help="Scene Flow root folder.")
+    parser.add_argument("--sgm-dir", required=True, help="Precomputed SGM folder.")
+    parser.add_argument(
+        "--num-frames", type=int, default=50, help="Frames per sample (default: 50)."
+    )
+    args = parser.parse_args()
+
+    device = pick_device()
+    print(f"Device: {device}")
+
+    with open("configs/sceneflow_split.json") as f:
+        split = json.load(f)
+    train_frames, val_frames = split_frames(
+        list_frames(args.root),
+        split["sequence_lengths"],
+        split["val_fraction"],
+        split["buffer_fraction"],
+    )
+    print(f"Split: {len(train_frames)} train, {len(val_frames)} val frames")
+
+    # Evenly spaced samples, so they cover the whole drive and all sequences.
+    samples = {
+        "train": train_frames[:: max(1, len(train_frames) // args.num_frames)],
+        "val": val_frames[:: max(1, len(val_frames) // args.num_frames)],
+    }
+
+    ckpt = torch.load(args.checkpoint, map_location=device)
+    trained = RefineNet(**ckpt["model_config"]).to(device)
+    trained.load_state_dict(ckpt["state_dict"])
+    untrained = RefineNet(**ckpt["model_config"]).to(device)  # returns SGM as is
+    print(f"Checkpoint: {args.checkpoint} (iter {ckpt['iter']})\n")
+
+    for name, frames in samples.items():
+        for label, model in [("untrained (SGM)", untrained), ("checkpoint", trained)]:
+            m = evaluate(model, args.root, args.sgm_dir, frames, device)
+            print(
+                f"{name:5s} | {label:15s} | {len(frames)} frames | "
+                f"D1 {m['d1']:.1%} | EPE {m['epe']:.3f} px | loss {m['loss']:.3f}"
+            )
+
+
+if __name__ == "__main__":
+    main()
