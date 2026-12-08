@@ -322,4 +322,7 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - A: runs/sceneflow_c32_bw (boundary_weight 2, the default).
   - B: runs/sceneflow_c32 (--boundary-weight 1).
   - Both got a Tesla P100 (12 GB), not the V100 used for the KITTI runs, so training times aren't comparable across runs. Runtime numbers for the paper should be measured separately, on one machine.
+- Queued run D (runs/kitti_c32_cos_crop320) on courses-gpu: same as run C, but crop 320x640 instead of 256x512 (--boundary-weight 1 to match C). Waiting on QOSMaxJobsPerUserLimit (2 running jobs per user); starts automatically when A or B finishes.
+  - Tests whether more context per crop helps: with a ~193 px receptive field, only ~16% of pixels in a 256x512 crop see their full context, vs. ~29% at 320x640.
+  - If D clearly beats C (well over 1 pt D1), rerun Scene Flow pretraining with 320x640 crops (sceneflow_c32_bw_crop320, sceneflow_c32_crop320). Otherwise keep 256x512 everywhere.
 - Next: KITTI fine-tuning for A and B (10k iters, lr 2e-4, cosine, --init-from each run's last.pt; B keeps --boundary-weight 1), predict.py, and the paper!
