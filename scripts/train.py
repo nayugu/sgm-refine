@@ -30,6 +30,8 @@ import torch
 from torch.utils.data import DataLoader
 
 from dataloaders.kitti_refine import KittiRefineDataset
+from dataloaders.sceneflow import list_frames, split_frames
+from dataloaders.sceneflow_refine import SceneFlowRefineDataset
 from eval.metrics import bad_n, d1, epe
 from models.losses import boundary_weights, laplacian_nll
 from models.refine_net import RefineNet
@@ -235,8 +237,44 @@ def make_dataloaders(args):
         val_dataset = KittiRefineDataset(
             args.root, args.sgm_dir, val_ids, crop_size=None
         )
+    elif args.dataset == "sceneflow":
+        with open("configs/sceneflow_split.json") as f:
+            split = json.load(f)
+
+        frames = list_frames(args.root)
+
+        train_frames, val_frames = split_frames(
+            frames,
+            split["sequence_lengths"],
+            split["val_fraction"],
+            split["buffer_fraction"],
+        )
+
+        if args.overfit:  # Train and validate on the same single training frame.
+            train_frames = val_frames = train_frames[:1]
+
+        if not train_frames or not val_frames:
+            raise ValueError(
+                f"Empty Scene Flow split: {len(train_frames)} train, "
+                f"{len(val_frames)} val frames. Check --root and the split config."
+            )
+
+        train_dataset = SceneFlowRefineDataset(
+            args.root,
+            args.sgm_dir,
+            train_frames,
+            crop_size=tuple(args.crop_size),
+        )
+
+        val_dataset = SceneFlowRefineDataset(
+            args.root,
+            args.sgm_dir,
+            val_frames,
+            crop_size=None,
+        )
+        print(f"Scene Flow: {len(train_frames)} train, {len(val_frames)} val frames")
     else:
-        raise NotImplementedError("Only KITTI is supported so far.")
+        raise NotImplementedError(f"Unknown dataset: {args.dataset}")
 
     train_loader = DataLoader(
         train_dataset,
@@ -309,8 +347,8 @@ def main():
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.iters)
 
-    start_iter = initialize(model, optimizer, scheduler, args, device)
     train_loader, val_loader = make_dataloaders(args)
+    start_iter = initialize(model, optimizer, scheduler, args, device)
 
     data_iter = iter(train_loader)
     model.train()
