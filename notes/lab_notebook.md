@@ -325,4 +325,22 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
 - Queued run D (runs/kitti_c32_cos_crop320) on courses-gpu: same as run C, but crop 320x640 instead of 256x512 (--boundary-weight 1 to match C). Waiting on QOSMaxJobsPerUserLimit (2 running jobs per user); starts automatically when A or B finishes.
   - Tests whether more context per crop helps: with a ~193 px receptive field, only ~16% of pixels in a 256x512 crop see their full context, vs. ~29% at 320x640.
   - If D clearly beats C (well over 1 pt D1), rerun Scene Flow pretraining with 320x640 crops (sceneflow_c32_bw_crop320, sceneflow_c32_crop320). Otherwise keep 256x512 everywhere.
+- Scene Flow val D1 stayed flat (~46–47%) for the first 2k iters of pretraining, while on KITTI it had dropped from 16% to 12% by then. Val loss (3.4–7.3) was also far above train loss (~2).
+- Used Claude to write scripts/debug_sceneflow.py to check whether the pipeline was broken, or the val stretch was just different. It compares a checkpoint with the untrained network (which returns SGM unchanged, thanks to the zero-initialized head) on 51 evenly spaced train frames and 51 val frames, as full frames.
+  - Ran it on a CPU node (sharing partition), since my 2 running jobs fill the courses-gpu limit.
+  - Confirmed the split on the full dataset: 3,520 train, 660 val frames, as expected.
+  - Results, runs/sceneflow_c32 (run B) at iter 3000:
+
+    | Frames | Model           |    D1 | EPE (px) |
+    | ------ | --------------- | ----: | -------: |
+    | Train  | untrained (SGM) | 36.6% |    12.85 |
+    | Train  | checkpoint      | 35.7% |     6.55 |
+    | Val    | untrained (SGM) | 45.2% |    17.15 |
+    | Val    | checkpoint      | 43.5% |     9.11 |
+
+  - The pipeline works: EPE roughly halves on both train and val frames, so the improvement transfers to the held-out stretch of the drive.
+  - D1 barely moves on either. On dense ground truth, D1 is dominated by fine-detail errors (foliage, thin structures, edge halos), which refinement from SGM + the left image can't resolve. The network fixes large errors (holes, gross outliers), which shows up in EPE, but many pixels stay above the 3 px threshold.
+  - The val stretch (end of the drive) is harder for SGM itself: 45% vs. 37% D1 untrained, which explains the higher val numbers.
+  - Decision: let both runs finish. Monitor Scene Flow pretraining by EPE, not D1. Whether pretraining helps is decided by KITTI fine-tuning (B vs. C).
+
 - Next: KITTI fine-tuning for A and B (10k iters, lr 2e-4, cosine, --init-from each run's last.pt; B keeps --boundary-weight 1), predict.py, and the paper!
