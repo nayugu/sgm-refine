@@ -9,7 +9,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from dataloaders.sceneflow import CROP_ROWS, MAX_DISP, frame_paths, list_frames, load
+from dataloaders.sceneflow import (
+    CROP_ROWS,
+    MAX_DISP,
+    frame_paths,
+    list_frames,
+    load,
+    split_frames,
+)
 
 ROOT = Path("/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/sceneflow")
 
@@ -60,3 +67,21 @@ def test_valid_excludes_large_disparities(frames):
         _, _, disp, valid = load(ROOT, left)
         assert not np.any(valid & (disp > MAX_DISP))
         assert np.all(np.isfinite(disp))  # invalid pixels are 0, never NaN
+
+
+def test_split_frames_by_position():
+    lengths = {"fast": 300, "slow": 800}
+    frames = [
+        Path(
+            f"/sf/frames_finalpass_webp/15mm_focallength/scene_forwards/{speed}/left/{n:04d}.webp"
+        )
+        for speed, length in lengths.items()
+        for n in range(1, length + 1)
+    ]
+    train, val = split_frames(frames, lengths, val_fraction=0.15, buffer_fraction=0.05)
+
+    # fast: train 1-240, buffer 241-255, val 256-300; slow: train 1-640, buffer 641-680, val 681-800.
+    assert len(train) == 240 + 640
+    assert len(val) == 45 + 120
+    assert not set(train) & set(val)  # no frame in both
+    assert all(int(p.stem) <= 0.8 * lengths[p.parts[-3]] for p in train)

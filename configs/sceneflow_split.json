@@ -1,0 +1,9 @@
+{
+    "sequence_lengths": {
+        "fast": 300,
+        "slow": 800
+    },
+    "val_fraction": 0.15,
+    "buffer_fraction": 0.05,
+    "note": "All sequences render the same continuous drive, so frames are split by position along it: the last 15% of every sequence is validation, and the 5% before it is dropped, so near-duplicate frames at the cutoff don't end up in both sets. Sequence lengths verified on the cluster."
+}

@@ -82,3 +82,40 @@ def list_frames(root: Path, focal_lengths=None, stride=1):
     if focal_lengths is not None:
         frames = [p for p in frames if p.parts[-5] in focal_lengths]
     return frames[::stride]
+
+
+def split_frames(frames, sequence_lengths, val_fraction, buffer_fraction):
+    """Split frames into (train, val) by position along the drive.
+
+    All Scene Flow Driving sequences render the same continuous drive, so a
+    frame's position in its sequence (frame number / sequence length) says
+    where along the drive it is. Validation holds out the last `val_fraction`
+    of every sequence, and the `buffer_fraction` just before it is dropped, so
+    near-duplicate frames at the cutoff can't end up in both sets.
+
+    Args:
+        frames: Left-image paths, e.g. from list_frames.
+        sequence_lengths: Frames per sequence, by speed folder, e.g.
+            {"fast": 300, "slow": 800}.
+        val_fraction: Fraction at the end of each sequence held out for
+            validation, e.g. 0.15.
+        buffer_fraction: Fraction just before the validation part that is
+            dropped from both sets, e.g. 0.05.
+
+    Returns:
+        (train, val): lists of left-image paths, in the order given.
+    """
+    val_start = 1 - val_fraction
+    buffer_start = val_start - buffer_fraction
+
+    train, val = [], []
+    for p in frames:
+        p = Path(p)
+        length = sequence_lengths[p.parts[-3]]  # speed folder: "fast" or "slow"
+        position = (int(p.stem) - 1) / length  # 0 for the first frame
+        if position >= val_start:
+            val.append(p)
+        elif position < buffer_start:
+            train.append(p)
+        # Otherwise the frame is in the buffer, and dropped.
+    return train, val
