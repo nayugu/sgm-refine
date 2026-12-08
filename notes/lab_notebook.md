@@ -293,13 +293,20 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Boundary weights need to be implemented before Scene Flow pretraining, since A uses them.
   - Dropped due to time, to mention as future work: the dilated-convolution ablation, and the 16-channel model.
 - Implemented boundary_weights() in models/losses.py: Sobel edges on the ground truth (only in fully valid 3x3 windows), spread with a peak-normalized Gaussian; weight = 1 + (boundary_weight - 1) * band.
-  - The defaults were tuned by eye on the Scene Flow sample (training data), such that the road is not included in the weight map, but there is enough margin around edges to cover SGM's halos. Found that threshold=2.5 px, sigma=1.5 px, boundary_weight=3 work well.
+  - The defaults were tuned by eye on the Scene Flow sample (training data), such that the road is not included in the weight map, but there is enough margin around edges to cover SGM's halos. Found that threshold=2.5 px and sigma=1.5 px work well.
   - Foliage gets heavily weighted (many real depth jumps between leaves). Defensible, since SGM's errors concentrate there too, but it means the weighting is partly "foliage weighting."
   - On KITTI, boundaries are only partly detected, since sparse ground truth rarely gives fully valid 3x3 windows at edges.
-  - Lowered edge weight default from 3 to 2, since SGM's errors on Scene Flow are also large away from edges (shadowed road, scanline streaks), and the boundary band already covers much of the image through foliage.
+  - Lowered the boundary weight from 3 to 2, since SGM's errors on Scene Flow are also large away from edges (shadowed road, scanline streaks), and the boundary band already covers much of the image through foliage.
+  - Kept the clamp instead of normalizing: summed bands weight edge density (foliage) over edge presence (car outlines), and per-image normalization makes weights depend on image content.
+  - train.py: --boundary-weight defaults to 2 (the full method); ablations pass 1. Resumed runs from before this change default to 1.
 - runs/kitti_c32_cos (run C) finished: same settings as kitti_c32, plus cosine annealing.
   - Final checkpoint (iter 19999) on val: D1 8.1%, bad-3 8.4%, EPE 1.60 px.
   - Stable: D1 within 8.12–8.27% over the last 4k iters (constant lr: 8.3–10%).
   - vs. post-processed SGM: D1 -5.0 pts (38% fewer outliers), EPE about half.
-- Created Sceneflow pipeline:
+- Created Scene Flow pipeline:
   - Implemented sceneflow.py and generated unit tests with Claude.
+  - Added a Scene Flow mode to run_sgm.py: outputs keep each frame's path relative to frames_finalpass_webp/, as 16-bit PNGs.
+  - save_kitti_disparity now raises an error if writing fails (cv2.imwrite fails silently, e.g. if the folder doesn't exist).
+  - Local test on the 24 sample frames: ~0.2 s/frame on the Mac.
+  - Launched SGM on all 4,400 frames on the cluster (slurm/sgm.sbatch, courses partition).
+  - Slurm logs were buffered (Python block-buffers output to files); changed to python -u in job scripts to allow for live printing.
