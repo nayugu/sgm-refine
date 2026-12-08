@@ -33,13 +33,18 @@ def save_kitti_disparity(path, disp, mask):
         path: Output .png path.
         disp: (H, W) float32 NumPy array, disparity in pixels.
         mask: (H, W) bool NumPy array, True where disp is valid.
+
+    Raises:
+        OSError: If the file could not be written (e.g. its folder doesn't exist).
     """
     # KITTI stores disparity * 256 as uint16, so the maximum is about 255.99.
     encoded = np.round(np.clip(disp, 0, 255.99) * 256.0).astype(np.uint16)
     # A stored 0 means "invalid", so keep valid pixels at least 1.
     encoded[mask] = np.maximum(encoded[mask], 1)
     encoded[~mask] = 0
-    cv2.imwrite(str(path), encoded)
+
+    if not cv2.imwrite(str(path), encoded):
+        raise OSError(f"Could not write {path}")
 
 
 def load(root, id, occ=True):
