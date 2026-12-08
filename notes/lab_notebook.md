@@ -317,3 +317,9 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Added Scene Flow mode to train.py, with an empty-split check, and --overfit support.
     - make_dataloaders now runs before initialize, so a data error can't leave a half-created run folder.
   - Smoke test on the Mac (--overfit, 20 iters): runs end to end. Starting D1 23.5% matches SGM on Scene Flow (zero-initialized head).
+- SGM finished on all 4,400 Scene Flow frames on the cluster (4,400 PNGs in $DATA/sceneflow_sgm_raw).
+- Launched Scene Flow pretraining for runs A and B in parallel (courses-gpu, 20k iters, lr 1e-3, cosine):
+  - A: runs/sceneflow_c32_bw (boundary_weight 2, the default).
+  - B: runs/sceneflow_c32 (--boundary-weight 1).
+  - Both got a Tesla P100 (12 GB), not the V100 used for the KITTI runs, so training times aren't comparable across runs. Runtime numbers for the paper should be measured separately, on one machine.
+- Next: KITTI fine-tuning for A and B (10k iters, lr 2e-4, cosine, --init-from each run's last.pt; B keeps --boundary-weight 1), predict.py, and the paper!
