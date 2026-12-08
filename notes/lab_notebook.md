@@ -355,11 +355,10 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - B (sceneflow_c32): D1 45.7% -> 38.4%, EPE 18.15 -> 7.21 px.
   - D1 did improve by ~7.5 pts, mostly in the second half as the lr decayed. A and B are essentially tied, so boundary weighting made no measurable difference on Scene Flow.
 - Run D (kitti_c32_cos_crop320) finished: D1 7.61%, bad-3 7.84%, EPE 1.50 px, vs. C's 8.14% / 8.39% / 1.60. Over the last 4k iters, D stayed within 7.58–7.71% and C within 8.12–8.27%, so the ~0.5 pt gain is likely real.
-  - Below the 1 pt threshold, so did not rerun Scene Flow pretraining with larger crops.
-- Decided to fine-tune A and B with both crops, and report all of them, so no crop is chosen by looking at KITTI val.
-  - 256x512: sceneflow_kitti_c32_bw and sceneflow_kitti_c32, compared with C.
-  - 320x640: sceneflow_kitti_c32_bw_crop320 and sceneflow_kitti_c32_crop320, compared with D.
+- Decided to run the full pipeline at both crop sizes, and report all of them, so no crop is chosen by looking at KITTI val. (First planned to only fine-tune at 320x640, then switched to 320x640 in both stages, so the main configuration is consistent.)
+  - 256x512 pipeline: pretraining sceneflow_c32_bw / sceneflow_c32 (done), fine-tuning sceneflow_kitti_c32_bw / sceneflow_kitti_c32. Compared with C.
+  - 320x640 pipeline: pretraining sceneflow_c32_bw_crop320 / sceneflow_c32_crop320, fine-tuning sceneflow_kitti_c32_bw_crop320 / sceneflow_kitti_c32_crop320. Compared with D.
   - Chose 320x640 as the main configuration before seeing the fine-tuning results, since it was hypothesized in advance and D supports it.
-- Launched KITTI fine-tuning for A and B at 256x512 (10k iters, lr 2e-4, cosine). The 320x640 pair runs after them, since we are limited to running 2 jobs.
-- Changed plan: also pretrain at 320x640 (sceneflow_c32_bw_crop320, sceneflow_c32_crop320), so the main configuration uses 320x640 in both stages.
   - Stayed at 320x640 rather than larger: it has a matching KITTI-only baseline (D), most of the context benefit (~29% of pixels see their full receptive field), and safe memory/time on the P100. Larger crops are future work.
+- Fine-tuning settings: 10k iters, lr 2e-4, cosine, --init-from the matching pretraining run; B-variants keep --boundary-weight 1.
+- Queued everything on courses-gpu (2-job limit): the 256x512 fine-tunes are running; the 320x640 pretraining runs (jobs 12499142, 12499143) wait for a slot; their fine-tunes (12499280, 12499281) start after them via --dependency=afterok.
