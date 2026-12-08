@@ -297,3 +297,7 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Foliage gets heavily weighted (many real depth jumps between leaves). Defensible, since SGM's errors concentrate there too, but it means the weighting is partly "foliage weighting."
   - On KITTI, boundaries are only partly detected, since sparse ground truth rarely gives fully valid 3x3 windows at edges.
   - Lowered edge weight default from 3 to 2, since SGM's errors on Scene Flow are also large away from edges (shadowed road, scanline streaks), and the boundary band already covers much of the image through foliage.
+- runs/kitti_c32_cos (run C) finished: same settings as kitti_c32, plus cosine annealing.
+  - Final checkpoint (iter 19999) on val: D1 8.1%, bad-3 8.4%, EPE 1.60 px.
+  - Stable: D1 within 8.12–8.27% over the last 4k iters (constant lr: 8.3–10%).
+  - vs. post-processed SGM: D1 -5.0 pts (38% fewer outliers), EPE about half.
