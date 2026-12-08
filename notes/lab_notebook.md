@@ -221,6 +221,7 @@
   - One folder per run (--run-dir) with config.json, train_log.csv, val_log.csv, and last.pt. A new run refuses to overwrite an existing folder.
   - Training length in iterations, not epochs (one KITTI epoch is only ~20 iterations at batch size 8).
   - --resume continues a run using its saved config.json; only --iters, paths, and --num-workers can change. --init-from starts a new run from a checkpoint's weights (for fine-tuning).
+    - (Changed 12-07: --iters can no longer change on resume. A resumed run always trains to the total in its config.json, since extending a cosine-annealed run doesn't work cleanly.)
   - Decision: use the final checkpoint, not the best by validation D1. KITTI val is also where we report results, so selecting by it would be leakage. Validation is for monitoring only.
 - Overfitting test (--overfit: train and validate on training scene 0):
 
@@ -270,7 +271,7 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
     15mm [  0.53425848  39.54249954 264.51306152]
   - ~27% of pixels exceed SGM's 128-disparity range, all in the near road at the bottom. Found that cropping to the first 384 rows resolves almost all issues. The only exceptions were images with tree branches near the left edge, which would be invisible from the right camera anyway.
   - Decision: use both focal lengths, and all directions and speeds. With the crop, both stay within SGM's range.
-  - Scene Flow validation (one held-out sequence) is only for monitoring: all Driving sequences likely share the same virtual town, so it isn't independent.
+  - Scene Flow validation (one held-out sequence) is only for monitoring: all Driving sequences likely share the same virtual town, so it isn't independent (Superseded: split by position along the drive, see below.).
   - Ran padded raw SGM on the samples, with the same config as the KITTI notebook.
       Frames:  24
       bad-3:   25.9%
@@ -279,7 +280,7 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - This is far worse than on KITTI! Probably because almost all pixels have a ground truth, so SGM is graded everywhere, including the fine details and edges that KITTI's sparse ground truth rarely covers. Great news for pretraining!
   - We see that SGM struggles predictably. It errs on predicting the fine details in the trees (particularly around the edges), as well as areas with uniform color, such as the shadowed foreground. The errors form halos around objects, which are precisely SGM's classic edge fattening.
 - Polished today's notebook entries with Claude.
-- Plan:
+- Plan (superseded by planned ablations below):
   - runs/kitti_c32_cos: KITTI only, 20k iters, cosine (the "no pretraining" ablation and fallback).
   - runs/sceneflow_c32: Scene Flow pretraining, 20k iters, lr 1e-3, cosine.
   - runs/sceneflow_kitti_c32: KITTI fine-tuning, 10k iters, lr 2e-4, cosine, --init-from sceneflow_c32 (main result).
@@ -343,4 +344,6 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - The val stretch (end of the drive) is harder for SGM itself: 45% vs. 37% D1 untrained, which explains the higher val numbers.
   - Decision: let both runs finish. Monitor Scene Flow pretraining by EPE, not D1. Whether pretraining helps is decided by KITTI fine-tuning (B vs. C).
 
-- Next: KITTI fine-tuning for A and B (10k iters, lr 2e-4, cosine, --init-from each run's last.pt; B keeps --boundary-weight 1), predict.py, and the paper!
+- Next: KITTI fine-tuning (10k iters, lr 2e-4, cosine), predict.py, and the paper!
+  - A: runs/sceneflow_kitti_c32_bw, --init-from runs/sceneflow_c32_bw/last.pt
+  - B: runs/sceneflow_kitti_c32, --init-from runs/sceneflow_c32/last.pt, --boundary-weight 1
