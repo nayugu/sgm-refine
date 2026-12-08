@@ -14,6 +14,9 @@ Usage (from the repo root):
 
     # New run starting from trained weights (e.g. fine-tuning)
     python -m scripts.train ... --run-dir runs/kitti_ft --init-from runs/sceneflow_c32/last.pt
+
+    # Ablation: disable boundary weighting (default is 2, the full method)
+    python -m scripts.train ... --boundary-weight 1
 """
 
 import argparse
@@ -28,7 +31,7 @@ from torch.utils.data import DataLoader
 
 from dataloaders.kitti_refine import KittiRefineDataset
 from eval.metrics import bad_n, d1, epe
-from models.losses import laplacian_nll
+from models.losses import boundary_weights, laplacian_nll
 from models.refine_net import RefineNet
 
 # Settings a resumed run may change; everything else comes from config.json.
@@ -110,6 +113,12 @@ def parse_args():
         action="store_true",
         help="Continue the run in --run-dir from its last.pt.",
     )
+    parser.add_argument(
+        "--boundary-weight",
+        type=float,
+        default=2.0,
+        help="Loss weight near depth boundaries; 1 disables boundary weighting (default: 2).",
+    )
 
     args = parser.parse_args()
     args.run_dir = Path(args.run_dir)
@@ -117,6 +126,7 @@ def parse_args():
     if args.resume:
         with open(args.run_dir / "config.json") as f:
             saved = json.load(f)
+        saved.setdefault("boundary_weight", 1.0)  # runs from before boundary weighting
         for key, value in saved.items():
             if key in RESUME_OVERRIDABLE and getattr(args, key) is not None:
                 continue  # keep the value given on the command line
@@ -316,7 +326,12 @@ def main():
         x, gt, mask = x.to(device), gt.to(device), mask.to(device)
 
         refined, log_b = model(x)
-        loss = laplacian_nll(refined, log_b, gt, mask)
+
+        if args.boundary_weight != 1.0:
+            weight = boundary_weights(gt, mask, boundary_weight=args.boundary_weight)
+        else:
+            weight = None
+        loss = laplacian_nll(refined, log_b, gt, mask, weight)
 
         optimizer.zero_grad()
         loss.backward()
