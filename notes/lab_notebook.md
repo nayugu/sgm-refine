@@ -356,9 +356,47 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - D1 did improve by ~7.5 pts, mostly in the second half as the lr decayed. A and B are essentially tied, so boundary weighting made no measurable difference on Scene Flow.
 - Run D (kitti_c32_cos_crop320) finished: D1 7.61%, bad-3 7.84%, EPE 1.50 px, vs. C's 8.14% / 8.39% / 1.60. Over the last 4k iters, D stayed within 7.58–7.71% and C within 8.12–8.27%, so the ~0.5 pt gain is likely real.
 - Decided to run the full pipeline at both crop sizes, and report all of them, so no crop is chosen by looking at KITTI val. (First planned to only fine-tune at 320x640, then switched to 320x640 in both stages, so the main configuration is consistent.)
-  - 256x512 pipeline: pretraining sceneflow_c32_bw / sceneflow_c32 (done), fine-tuning sceneflow_kitti_c32_bw / sceneflow_kitti_c32. Compared with C.
+  - 256x512 pipeline: pretraining sceneflow_c32_bw / sceneflow_c32 (done), fine-tuning sceneflow_kitti_c32_bw / sceneflow_kitti_c32. Compared with C. (Superseded: fine-tuning rerun with the matched recipe, see below.)
   - 320x640 pipeline: pretraining sceneflow_c32_bw_crop320 / sceneflow_c32_crop320, fine-tuning sceneflow_kitti_c32_bw_crop320 / sceneflow_kitti_c32_crop320. Compared with D.
   - Chose 320x640 as the main configuration before seeing the fine-tuning results, since it was hypothesized in advance and D supports it.
   - Stayed at 320x640 rather than larger: it has a matching KITTI-only baseline (D), most of the context benefit (~29% of pixels see their full receptive field), and safe memory/time on the P100. Larger crops are future work.
-- Fine-tuning settings: 10k iters, lr 2e-4, cosine, --init-from the matching pretraining run; B-variants keep --boundary-weight 1.
+- Fine-tuning settings: 10k iters, lr 2e-4, cosine, --init-from the matching pretraining run; B-variants keep --boundary-weight 1. (Superseded: matched recipe, see below.)
 - Queued everything on courses-gpu (2-job limit): the 256x512 fine-tunes are running; the 320x640 pretraining runs (jobs 12499142, 12499143) wait for a slot; their fine-tunes (12499280, 12499281) start after them via --dependency=afterok.
+- The first fine-tunes (10k iters, lr 2e-4) finished:
+  - sceneflow_kitti_c32_bw: D1 9.52%, EPE 1.68 px. sceneflow_kitti_c32: D1 9.48%, EPE 1.65 px. Both worse than C (8.14% / 1.60).
+  - Iter 0 (pretrained, before fine-tuning) was 32–34% D1, worse than SGM itself: zero-shot transfer from Scene Flow hurts. Fine-tuning recovered quickly (~11.6% by iter 500), but plateaued at ~9.5% from ~6k iters.
+  - Likely cause: the recipe, not pretraining. lr 2e-4 is meant to preserve pretrained weights, but these needed to adapt a lot. Both runs plateaued at the same level.
+  - Caught this mid-run, before the 320x640 fine-tunes started with the same recipe.
+- Decision (made after seeing this result): fine-tune with C's exact KITTI recipe (20k iters, lr 1e-3, cosine), so pretraining vs. no pretraining differs only in the starting weights. Kept the 10k/2e-4 runs as a finding.
+  - Cancelled jobs 12499280/12499281, and resubmitted the 320x640 fine-tunes with the matched recipe.
+  - Queued the matched 256x512 fine-tunes: sceneflow_kitti_c32_bw_matched and sceneflow_kitti_c32_matched. Moved them to the gpu partition, which has its own job limit.
+- 320x640 pretraining finished. sceneflow_c32_bw_crop320: Scene Flow val D1 35.8%, EPE 5.65 px, vs. 38.2% / 7.45 px at 256x512. The larger crop helps much more on Scene Flow (~2.5 pts) than on KITTI-only training (~0.5 pts), consistent with dense ground truth benefiting more from context.
+- All matched fine-tunes finished (KITTI val, final checkpoints):
+
+  | Run                                | Pretraining | BW  | Crop    |    D1 | bad-3 | EPE (px) |
+  | ---------------------------------- | ----------- | --- | ------- | ----: | ----: | -------: |
+  | C (kitti_c32_cos)                  | none        | no  | 256x512 | 8.14% | 8.39% |     1.60 |
+  | B (sceneflow_kitti_c32_matched)    | SF          | no  | 256x512 | 8.18% | 8.44% |     1.54 |
+  | A (sceneflow_kitti_c32_bw_matched) | SF          | yes | 256x512 | 7.83% | 8.11% |     1.53 |
+  | D (kitti_c32_cos_crop320)          | none        | no  | 320x640 | 7.61% | 7.84% |     1.50 |
+  | B (sceneflow_kitti_c32_crop320)    | SF          | no  | 320x640 | 7.25% | 7.52% |     1.45 |
+  | A (sceneflow_kitti_c32_bw_crop320) | SF          | yes | 320x640 | 7.08% | 7.36% |     1.46 |
+
+  - Main result (A, 320x640): D1 7.08% vs. 13.1% for post-processed SGM, 46% fewer outliers.
+  - Boundary weighting helps at both crops (-0.35 pts at 256x512, -0.17 at 320x640): small but consistent.
+  - Pretraining helps at 320x640 (-0.36 pts vs. D), but not at 256x512 (tied with C), matching the better 320x640 pretraining on Scene Flow itself.
+  - The larger crop helps in every matching pair (~0.5–0.8 pts).
+  - Caveat: one run per configuration, so differences of a few tenths of a point are close to run-to-run noise.
+
+## 2026-12-11
+
+- Used Claude to write scripts/predict.py, scripts/benchmark.py, and scripts/export_results.py.
+- Predicted and evaluated all 8 KITTI runs with predict.py + evaluate.py (val). All match the training logs (e.g. main run: D1 7.1%, EPE 1.455 px), so the training-time validation and the official evaluation agree. Log in notes/eval_all.log.
+- Benchmark (one machine: Intel Xeon E5-2680 v4, 4 cores; Tesla P100), medians over the 43 val scenes:
+  - Raw SGM (CPU): 543 ms. Post-processed SGM (CPU): 535 ms.
+  - RefineNet: 48.9 ms (GPU), 1333 ms (CPU).
+  - Raw SGM + RefineNet (GPU): 592 ms, i.e. the network adds ~9% to SGM on this machine.
+  - RefineNet: 104,546 params, 47.9 GMACs (~96 GFLOPs) per 374x1238 image. HITNet is ~50 GFLOPs, so ours needs ~2x the compute (full resolution), with ~4x fewer params.
+  - All RefineNet variants share one architecture, so one benchmark covers every row.
+- Explorer emergency maintenance announced (capacity halved Saturday evening, Dec 12), so moved everything off the cluster: runs and predictions copied to the Mac with rsync, and each run's config, logs, final metrics, and weights (model.pt, ~0.4 MB) exported into results/ and committed.
+- Plan: uncertainty evaluation (sparsification curves and AUSE, network b vs. SGM's left-right check), figures, then writing.
