@@ -421,3 +421,11 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Caveat: the left-right score describes SGM, not the refined disparity, so it's partly disadvantaged there; it's still far behind b on SGM's own predictions.
 - Decided not to include post-processed SGM: it has no continuous uncertainty, and its main filter is the left-right check thresholded, which the continuous score already covers.
 - Next: check calibration (summary.json), figures, writing.
+
+## 2026-12-12
+
+- Launched a width comparison, KITTI only, matching D (320x640 crop, 20k iters, lr 1e-3, cosine, --boundary-weight 1):
+  - runs/kitti_c64_cos_crop320 (64 channels, ~4x params), on a V100 (requested with --gres=gpu:v100-sxm2:1 for its 32 GB).
+  - runs/kitti_c16_cos_crop320 (16 channels).
+  - Together with D (32 channels), tests accuracy vs. size. Optional: not needed for the paper, and the Explorer maintenance tonight may interrupt them.
+- Decided against a 64-channel full pipeline: ~24 h, with the maintenance and the Dec 14 deadline.
