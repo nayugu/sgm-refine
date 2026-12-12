@@ -1,0 +1,143 @@
+\documentclass{article}
+
+\usepackage[final]{neurips_2020}
+
+\usepackage[utf8]{inputenc} % allow utf-8 input
+\usepackage[T1]{fontenc}    % use 8-bit T1 fonts
+\usepackage{hyperref}       % hyperlinks
+\usepackage{url}            % simple URL typesetting
+\usepackage{booktabs}       % professional-quality tables
+\usepackage{amsfonts}       % blackboard math symbols
+\usepackage{amssymb}        % \checkmark
+\usepackage{amsmath}        % equations
+\usepackage{nicefrac}       % compact symbols for 1/2, etc.
+\usepackage{microtype}      % microtypography
+\usepackage{graphicx}       % figures
+
+\graphicspath{{../figures/}} % figures live in paper/figures/
+
+\title{TODO: title}
+
+\author{%
+  Nathan Gu \\
+  Khoury College of Computer Sciences\\
+  Northeastern University\\
+  \texttt{TODO: email} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  TODO
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+TODO: problem, motivation, contributions.
+
+TODO: open-source disclosure (required at the end of the introduction).
+
+\section{Related work}
+\label{sec:related}
+TODO (at least 6 papers).
+
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Overview}
+TODO
+
+\subsection{Why refinement should beat the baseline}
+TODO
+
+\subsection{Network}
+TODO
+
+\subsection{Loss and uncertainty}
+TODO
+
+\subsection{Training}
+TODO
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Testbed and questions}
+TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
+
+\subsection{Does refinement beat classical SGM?}
+\label{sec:q1}
+
+\begin{table}[t]
+  \caption{TODO}
+  \label{tab:main}
+  \centering
+  \input{../tables/main_results}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{errors_grid.pdf}
+  \caption{TODO}
+  \label{fig:errors}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{regions_and_outliers.pdf}
+  \caption{TODO}
+  \label{fig:regions}
+\end{figure}
+
+\subsection{Does the uncertainty identify errors?}
+\label{sec:q2}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{sparsification.pdf}
+  \caption{TODO}
+  \label{fig:sparsification}
+\end{figure}
+
+\begin{table}[t]
+  \caption{TODO}
+  \label{tab:uncertainty}
+  \centering
+  \input{../tables/uncertainty}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{error_vs_uncertainty.pdf}
+  \caption{TODO}
+  \label{fig:uncertainty}
+\end{figure}
+
+\subsection{What does each design choice contribute?}
+\label{sec:q3}
+
+\begin{table}[t]
+  \caption{TODO}
+  \label{tab:ablations}
+  \centering
+  \input{../tables/ablations}
+\end{table}
+
+\subsection{How do accuracy and cost scale with width?}
+\label{sec:q4}
+TODO (width figure and efficiency table, once the results land).
+
+\subsection{What does it cost?}
+\label{sec:q5}
+TODO
+
+\section{Conclusion}
+\label{sec:conclusion}
+TODO: discussion, limitations, future work.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
