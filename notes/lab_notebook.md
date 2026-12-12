@@ -400,3 +400,24 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - All RefineNet variants share one architecture, so one benchmark covers every row.
 - Explorer emergency maintenance announced (capacity halved Saturday evening, Dec 12), so moved everything off the cluster: runs and predictions copied to the Mac with rsync, and each run's config, logs, final metrics, and weights (model.pt, ~0.4 MB) exported into results/ and committed.
 - Plan: uncertainty evaluation (sparsification curves and AUSE, network b vs. SGM's left-right check), figures, then writing.
+- Implemented eval/uncertainty.py: sparsification_curve, oracle, auc, ause. Unit tests generated with Claude; all 121 tests pass.
+  - Added d1_numpy to eval/metrics.py (wraps d1, so D1 is defined in one place). Caught swapped thresholds with a hand-computed test.
+  - The D1 oracle can't sort by error (a larger error isn't always an outlier, because of the 5% rule), so it removes outliers first: max(0, O - k) / (N - k).
+  - AUSE = AUC(method) - AUC(oracle), always >= 0; lower is better.
+- Used Claude to write scripts/eval_uncertainty.py, stereo/sgm.py:right_disparity (flip-and-swap trick), and eval/uncertainty.py:lr_score (|d_L(x) - d_R(x - d_L)|, +inf where uncheckable).
+- Uncertainty results, main run, KITTI val (4,161,605 pooled pixels, removal fractions 0–98%, 50 steps):
+  ![Sparsification Curves](../results/uncertainty/sceneflow_kitti_c32_bw_crop320/sparsification.png)
+
+  | Ranking                    | AUSE (EPE) | AUSE (D1, %) |
+  | -------------------------- | ---------: | -----------: |
+  | b (refined)                |      0.220 |         0.40 |
+  | Left-right check (refined) |      0.523 |         2.65 |
+  | Random (refined)           |      1.132 |         6.66 |
+  | Left-right check (SGM)     |      0.883 |         4.62 |
+
+  - b is ~2.4x (EPE) and ~6.6x (D1) closer to the oracle than the left-right check. Removing the 10% least confident pixels by b drops D1 from 7.1% to ~2%; the left-right curve stalls at ~2–3%.
+  - Mean b: 9.15 px on occluded pixels vs. 0.83 px on visible ones (~11x), learned without occlusion labels.
+  - Sanity check: random-ranking AUCs match the plain metrics x 0.98 (e.g. EPE 1.423 vs. 1.455 x 0.98).
+  - Caveat: the left-right score describes SGM, not the refined disparity, so it's partly disadvantaged there; it's still far behind b on SGM's own predictions.
+- Decided not to include post-processed SGM: it has no continuous uncertainty, and its main filter is the left-right check thresholded, which the continuous score already covers.
+- Next: check calibration (summary.json), figures, writing.
