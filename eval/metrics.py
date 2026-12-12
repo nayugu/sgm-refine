@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 
 ABS_THRESH = 3.0
@@ -59,6 +60,31 @@ def d1(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
     num_outliers = torch.sum(outliers, dim=(1, 2))
     num_valid = torch.sum(gt_mask, dim=(1, 2))
     return (num_outliers, num_valid)
+
+
+def d1_numpy(d_gt, d_pred, gt_mask, abs_thresh=ABS_THRESH, rel_thresh=REL_THRESH):
+    """NumPy wrapper of d1, for flat arrays of pixels (e.g. pooled over scenes).
+
+    Args:
+        d_gt: (N,) float NumPy array, ground-truth disparity.
+        d_pred: (N,) float NumPy array, predicted disparity.
+        gt_mask: (N,) bool NumPy array, True where ground truth is valid.
+
+    Returns:
+        (num_outliers, num_valid): ints. See d1.
+    """
+
+    def as_image(a):
+        return torch.from_numpy(np.ascontiguousarray(a)).reshape(1, 1, -1)
+
+    num_outliers, num_valid = d1(
+        as_image(d_gt),
+        as_image(d_pred),
+        as_image(gt_mask),
+        abs_thresh=abs_thresh,
+        rel_thresh=rel_thresh,
+    )
+    return int(num_outliers.item()), int(num_valid.item())
 
 
 def epe(d_gt, d_pred, gt_mask):

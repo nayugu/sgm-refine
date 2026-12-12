@@ -1,7 +1,8 @@
+import numpy as np
 import pytest
 import torch
 
-from eval.metrics import bad_n, d1, epe
+from eval.metrics import bad_n, d1, d1_numpy, epe
 
 
 def test_bad_n_exact_match():
@@ -223,3 +224,37 @@ def test_epe_nan_at_invalid_pixel():
     err_sum, _ = epe(d_gt, d_pred, gt_mask)
 
     assert err_sum.tolist() == [1.0]
+
+
+def test_d1_numpy_matches_d1():
+    # Same pixels, as a (1, H, W) image for d1 and as flat arrays for d1_numpy.
+    rng = np.random.default_rng(0)
+    gt = rng.uniform(1, 100, size=(1, 20, 30)).astype(np.float32)
+    pred = gt + rng.normal(0, 5, size=gt.shape).astype(np.float32)
+    mask = rng.random(gt.shape) > 0.3
+
+    outliers, valid = d1(
+        torch.from_numpy(gt), torch.from_numpy(pred), torch.from_numpy(mask)
+    )
+    np_outliers, np_valid = d1_numpy(gt.ravel(), pred.ravel(), mask.ravel())
+
+    assert np_outliers == outliers.item()
+    assert np_valid == valid.item()
+
+
+def test_d1_numpy_hand_computed():
+    # Pixel 1: error 4 on gt 10 -> 4 > 3 and 40% > 5%: outlier.
+    # Pixel 2: error 4 on gt 100 -> 4 > 3, but only 4% <= 5%: not an outlier.
+    # Pixel 3: error 2 on gt 10 -> 2 <= 3: not an outlier.
+    # Pixel 4: error 50, but invalid: ignored.
+    gt = np.array([10.0, 100.0, 10.0, 10.0], dtype=np.float32)
+    pred = np.array([14.0, 104.0, 12.0, 60.0], dtype=np.float32)
+    mask = np.array([True, True, True, False])
+
+    assert d1_numpy(gt, pred, mask) == (1, 3)
+
+
+def test_d1_numpy_returns_ints():
+    gt = np.array([10.0], dtype=np.float32)
+    outliers, valid = d1_numpy(gt, gt, np.array([True]))
+    assert isinstance(outliers, int) and isinstance(valid, int)
