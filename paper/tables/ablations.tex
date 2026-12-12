@@ -1,0 +1,12 @@
+\begin{tabular}{lllrrr}
+\toprule
+Pretraining & Boundary weighting & Crop & D1 (\%) & bad-3 (\%) & EPE (px) \\
+\midrule
+ &  & $256 \times 512$ & 8.13 & 8.38 & 1.60 \\
+\checkmark &  & $256 \times 512$ & 8.17 & 8.44 & 1.54 \\
+\checkmark & \checkmark & $256 \times 512$ & 7.83 & 8.10 & 1.53 \\
+ &  & $320 \times 640$ & 7.60 & 7.84 & 1.50 \\
+\checkmark &  & $320 \times 640$ & 7.24 & 7.51 & \textbf{1.45} \\
+\checkmark & \checkmark & $320 \times 640$ & \textbf{7.08} & \textbf{7.36} & 1.46 \\
+\bottomrule
+\end{tabular}
