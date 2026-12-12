@@ -429,3 +429,8 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - runs/kitti_c16_cos_crop320 (16 channels).
   - Together with D (32 channels), tests accuracy vs. size. Optional: not needed for the paper, and the Explorer maintenance tonight may interrupt them.
 - Decided against a 64-channel full pipeline: ~24 h, with the maintenance and the Dec 14 deadline.
+- Also launched the full 64-channel pipeline (main configuration: 320x640, boundary weighting, matched fine-tuning recipe), after the measured 64-channel speed (0.61 s/iter on a V100) made it feasible (~8 h):
+  - Pretraining runs/sceneflow_c64_bw_crop320 on the gpu partition (separate job limit), 8 data-loading workers.
+  - Fine-tuning runs/sceneflow_kitti_c64_bw_crop320 on a V100, chained with --dependency=afterok.
+  - Compared with the main model (32 channels) and kitti_c64_cos_crop320 (64-channel KITTI-only baseline). Optional: may be interrupted by the maintenance.
+- Post-processing (predict, evaluate, benchmark at 16/32/64 channels) chained to the two KITTI-only width runs, via slurm/post_process.sbatch.
