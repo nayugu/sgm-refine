@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from eval.metrics import d1_numpy
-from eval.uncertainty import oracle, sparsification_curve
+from eval.uncertainty import auc, ause, oracle, sparsification_curve
 
 
 @pytest.fixture
@@ -96,3 +96,41 @@ def test_rejects_bad_inputs(random_pixels):
         sparsification_curve(scores, pred, gt, np.array([1.0]), "epe")
     with pytest.raises(ValueError):
         oracle(pred, gt, FRACTIONS, "bad")
+
+
+def test_auc_hand_computed():
+    fractions = np.array([0.0, 0.5, 1.0])
+    # A constant curve of height 2 over width 1: area 2.
+    assert auc(np.array([2.0, 2.0, 2.0]), fractions) == pytest.approx(2.0)
+    # A line from 2 down to 0 over width 1: a triangle, area 1.
+    assert auc(np.array([2.0, 1.0, 0.0]), fractions) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("metric", ["epe", "d1"])
+def test_ause_of_oracle_is_zero(random_pixels, metric):
+    pred, gt = random_pixels
+    best = oracle(pred, gt, FRACTIONS, metric)
+    assert ause(best, best, FRACTIONS) == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("metric", ["epe", "d1"])
+def test_ause_is_non_negative(random_pixels, metric):
+    # The oracle is optimal, so any other ranking has AUSE >= 0.
+    pred, gt = random_pixels
+    best = oracle(pred, gt, FRACTIONS, metric)
+    scores = np.random.default_rng(3).random(len(gt))
+    curve = sparsification_curve(scores, pred, gt, FRACTIONS, metric)
+    assert ause(curve, best, FRACTIONS) >= -1e-6
+
+
+def test_informative_scores_beat_random(random_pixels):
+    # Scores correlated with the error (the error plus noise) should rank
+    # better than random scores: a smaller AUSE.
+    pred, gt = random_pixels
+    rng = np.random.default_rng(4)
+    err = np.abs(pred - gt)
+    best = oracle(pred, gt, FRACTIONS, "epe")
+
+    noisy = sparsification_curve(err + rng.normal(0, 1, len(err)), pred, gt, FRACTIONS)
+    random = sparsification_curve(rng.random(len(err)), pred, gt, FRACTIONS)
+    assert ause(noisy, best, FRACTIONS) < ause(random, best, FRACTIONS)
