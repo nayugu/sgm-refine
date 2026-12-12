@@ -427,43 +427,63 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
 - Launched a width comparison, KITTI only, matching D (320x640 crop, 20k iters, lr 1e-3, cosine, --boundary-weight 1):
   - runs/kitti_c64_cos_crop320 (64 channels, ~4x params), on a V100 (requested with --gres=gpu:v100-sxm2:1 for its 32 GB).
   - runs/kitti_c16_cos_crop320 (16 channels).
-  - Together with D (32 channels), tests accuracy vs. size. Optional: not needed for the paper, and the Explorer maintenance tonight may interrupt them.
-- Decided against a 64-channel full pipeline: ~24 h, with the maintenance and the Dec 14 deadline.
-- Also launched the full 64-channel pipeline (main configuration: 320x640, boundary weighting, matched fine-tuning recipe), after the measured 64-channel speed (0.61 s/iter on a V100) made it feasible (~8 h):
-  - Pretraining runs/sceneflow_c64_bw_crop320 on the gpu partition (separate job limit), 8 data-loading workers.
-  - Fine-tuning runs/sceneflow_kitti_c64_bw_crop320 on a V100, chained with --dependency=afterok.
-  - Compared with the main model (32 channels) and kitti_c64_cos_crop320 (64-channel KITTI-only baseline). Optional: may be interrupted by the maintenance.
-- Post-processing (predict, evaluate, benchmark at 16/32/64 channels) chained to the two KITTI-only width runs, via slurm/post_process.sbatch.
+  - Together with D (32 channels), tests accuracy vs. size.
+  - Both finished on V100s: 64 channels in 3 h 22 min (0.61 s/iter), 16 channels in 59 min (0.18 s/iter).
+  - 16 channels, from its training log: D1 8.99%, EPE 1.71 px, vs. D's 7.61% / 1.50. Halving the width costs ~1.4 pts, but it still has ~31% fewer outliers than post-processed SGM with ~27k params.
+- Decided against a 64-channel full pipeline at first (~24 h estimated). Reversed after measuring the actual 64-channel speed (~8 h):
+  - Pretraining runs/sceneflow_c64_bw_crop320 on the gpu partition (separate job limit). Default 4 data-loading workers; data loading wasn't a bottleneck (0.60 s/iter).
+  - Fine-tuning runs/sceneflow_kitti_c64_bw_crop320 on a V100, then predict + evaluate, both chained with --dependency=afterok.
+  - Main configuration (320x640, boundary weighting, matched recipe), so it compares directly with the main model and with kitti_c64_cos_crop320.
+  - Pretraining was consistently ahead of the 32-channel run on Scene Flow, by ~2.5–3 pts D1 (e.g. 35.7% vs. 38.6% at iter 7500), already matching the 32-channel run's final result.
+- Post-processing (predict, evaluate, benchmark at 16/32/64 channels on one V100) chained to the two KITTI-only width runs, via slurm/post_process.sbatch.
+- Didn't git pull on the cluster while jobs depended on the repo: each step loads the code when it starts.
+- Made the paper figures in notebooks/figures.ipynb (figure code written with Claude): error grid, error vs. uncertainty, sparsification curves, regions and outliers, per-scene scatter, calibration.
+  - Unified colors: ours vivid blue (the only saturated color, thicker lines), SGM in warm tones, references in gray.
+  - Error grid: methods as rows, scenes as columns, top 35% of each image cropped (no ground truth there), so the panels are large enough to read.
+  - Error grid uses the KITTI devkit error colors (error relative to the D1 threshold), so outliers stand out directly. A log-scale inferno made even 1–2 px errors look bad.
+  - Added a fifth row: each pixel's D1 outlier status from raw SGM to ours (correct in both, fixed, broken, outlier in both).
+  - Shown scenes (170, 177): 72.5% of SGM's outliers fixed, 2.52% of SGM's correct pixels broken, vs. 63.0% and 1.94% pooled over val. Higher than pooled because these scenes have large SGM failures (e.g. the shadowed road in 177).
+  - Caveat: dilation (3x3 max) favors the higher status codes, so broken and outlier-in-both look slightly larger than they are.
+  - Error vs. uncertainty: b is compared with the local mean error (mean |error| over 9x9 neighborhoods, ground-truth pixels only), on the same log scale. b predicts the expected error, so a single pixel's error is one noisy draw (for a Laplacian, ~37% of pixels exceed their b).
+  - Cut the training-curve figure: it didn't answer any of the paper's questions. Its findings (cosine vs. constant lr, the low-lr plateau) go in the text.
+- Bug: the left images were shown with swapped channels (a BGR -> RGB flip on images PIL already loads as RGB), visible as blue tail lights. Fixed.
+- Used Claude to clean up figures.ipynb: regrouped into setup, results, helpers, tables, and figures; removed unused code.
+- Added Table B (ablations): the six runs with matched KITTI training (20k iters, lr 1e-3), at both crops. The low-lr runs are discussed in the text only.
+- Added LaTeX export: main_results, ablations, and uncertainty go to paper/tables/ as booktabs tabulars, best value per column in bold, all numbers read from the results. The uncertainty table leaves out SGM + left-right check, since it uses SGM's oracle.
+- Results tables, as exported to paper/tables/ (KITTI val):
 
-- Results
+  | Method             |   D1 (%) | bad-3 (%) | EPE (px) |
+  | ------------------ | -------: | --------: | -------: |
+  | Raw SGM            |    14.64 |     14.88 |     3.68 |
+  | Post-processed SGM |    13.15 |     13.37 |     3.34 |
+  | RefineNet (ours)   | **7.08** |  **7.36** | **1.46** |
 
-  | Run                                     | bad-3 (%) |   D1 (%) |  EPE (px) | Density (%) |
-  | --------------------------------------- | --------: | -------: | --------: | ----------: |
-  | Raw SGM                                 |     14.88 |    14.64 |     3.685 |        93.9 |
-  | Post-processed SGM                      |     13.37 |    13.15 |     3.337 |        79.9 |
-  | `kitti_c32_cos` (C)                     |      8.38 |     8.13 |     1.596 |         100 |
-  | `kitti_c32_cos_crop320` (D)             |      7.84 |     7.60 |     1.500 |         100 |
-  | `sceneflow_kitti_c32` (low lr)          |      9.70 |     9.48 |     1.653 |         100 |
-  | `sceneflow_kitti_c32_bw` (low lr)       |      9.75 |     9.51 |     1.683 |         100 |
-  | `sceneflow_kitti_c32_matched`           |      8.44 |     8.17 |     1.535 |         100 |
-  | `sceneflow_kitti_c32_bw_matched`        |      8.10 |     7.83 |     1.526 |         100 |
-  | `sceneflow_kitti_c32_crop320`           |      7.51 |     7.24 | **1.453** |         100 |
-  | `sceneflow_kitti_c32_bw_crop320` (main) |  **7.36** | **7.08** |     1.455 |         100 |
+  | Pretraining | Boundary weighting | Crop    |   D1 (%) | bad-3 (%) | EPE (px) |
+  | ----------- | ------------------ | ------- | -------: | --------: | -------: |
+  | –           | –                  | 256x512 |     8.13 |      8.38 |     1.60 |
+  | ✓           | –                  | 256x512 |     8.17 |      8.44 |     1.54 |
+  | ✓           | ✓                  | 256x512 |     7.83 |      8.10 |     1.53 |
+  | –           | –                  | 320x640 |     7.60 |      7.84 |     1.50 |
+  | ✓           | –                  | 320x640 |     7.24 |      7.51 | **1.45** |
+  | ✓           | ✓                  | 320x640 | **7.08** |  **7.36** |     1.46 |
 
-  | Method             |   D1 (%) | bad-3 (%) |  EPE (px) |
-  | ------------------ | -------: | --------: | --------: |
-  | Raw SGM            |    14.64 |     14.88 |     3.685 |
-  | Post-processed SGM |    13.15 |     13.37 |     3.337 |
-  | RefineNet (ours)   | **7.08** |  **7.36** | **1.455** |
+  | Ranking              | AUSE EPE (px) | AUSE D1 (%) |
+  | -------------------- | ------------: | ----------: |
+  | Predicted *b* (ours) |     **0.219** |    **0.40** |
+  | Left-right check     |         0.523 |        2.65 |
+  | Random               |         1.131 |        6.66 |
 
-  | Ranking                 | AUSE EPE (px) | AUSE D1 (%) |
-  | ----------------------- | ------------: | ----------: |
-  | Predicted *b* (ours)    |     **0.219** |    **0.40** |
-  | Left-right check        |         0.523 |        2.65 |
-  | Random                  |         1.131 |        6.66 |
-  | SGM + left-right check* |         0.883 |        4.62 |
+- Low-lr runs (discussed in the text only, not in Table B):
 
-  \*Ranks SGM's own predictions, against SGM's oracle.
+  | Run                               | D1 (%) | bad-3 (%) | EPE (px) |
+  | --------------------------------- | -----: | --------: | -------: |
+  | `sceneflow_kitti_c32` (low lr)    |   9.48 |      9.70 |     1.65 |
+  | `sceneflow_kitti_c32_bw` (low lr) |   9.51 |      9.75 |     1.68 |
+
+  - Both fine-tuned with lr 2e-4 for 10k KITTI iters (256x512 crop), so they plateau well above the matched runs at the same crop (7.83–8.17% D1).
+- Density: every RefineNet run is 100% dense. Raw SGM is 93.9% and post-processed SGM 79.9% dense; their holes are filled for evaluation.
+
+- Region analysis (val, pooled):
 
   | Region   | Raw SGM D1 (%) | RefineNet D1 (%) |
   | -------- | -------------: | ---------------: |
@@ -471,4 +491,7 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   | SGM hole |          62.41 |            26.59 |
   | Occluded |          98.71 |            66.63 |
 
-  RefineNet fixed 63.0% of SGM's outliers, and turned 1.94% of SGM's correct pixels into outliers.
+  - RefineNet fixed 63.0% of SGM's outliers, and turned 1.94% of SGM's correct pixels into outliers.
+- Limitation, visible in two figures: on car bodies, b is overconfident, and RefineNet breaks some pixels SGM got right. Likely reflective paint.
+- Decided on published numbers (RAFT-Stereo, HITNet, LightStereo) as reference rows only, marked as test-set results: different split, training data, and hardware.
+- Next: re-run figures.ipynb (errors_grid.pdf is still the 4-row version), width figure and efficiency table once the post-processing lands, captions, writing.
