@@ -434,3 +434,41 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Fine-tuning runs/sceneflow_kitti_c64_bw_crop320 on a V100, chained with --dependency=afterok.
   - Compared with the main model (32 channels) and kitti_c64_cos_crop320 (64-channel KITTI-only baseline). Optional: may be interrupted by the maintenance.
 - Post-processing (predict, evaluate, benchmark at 16/32/64 channels) chained to the two KITTI-only width runs, via slurm/post_process.sbatch.
+
+- Results
+
+  | Run                                     | bad-3 (%) |   D1 (%) |  EPE (px) | Density (%) |
+  | --------------------------------------- | --------: | -------: | --------: | ----------: |
+  | Raw SGM                                 |     14.88 |    14.64 |     3.685 |        93.9 |
+  | Post-processed SGM                      |     13.37 |    13.15 |     3.337 |        79.9 |
+  | `kitti_c32_cos` (C)                     |      8.38 |     8.13 |     1.596 |         100 |
+  | `kitti_c32_cos_crop320` (D)             |      7.84 |     7.60 |     1.500 |         100 |
+  | `sceneflow_kitti_c32` (low lr)          |      9.70 |     9.48 |     1.653 |         100 |
+  | `sceneflow_kitti_c32_bw` (low lr)       |      9.75 |     9.51 |     1.683 |         100 |
+  | `sceneflow_kitti_c32_matched`           |      8.44 |     8.17 |     1.535 |         100 |
+  | `sceneflow_kitti_c32_bw_matched`        |      8.10 |     7.83 |     1.526 |         100 |
+  | `sceneflow_kitti_c32_crop320`           |      7.51 |     7.24 | **1.453** |         100 |
+  | `sceneflow_kitti_c32_bw_crop320` (main) |  **7.36** | **7.08** |     1.455 |         100 |
+
+  | Method             |   D1 (%) | bad-3 (%) |  EPE (px) |
+  | ------------------ | -------: | --------: | --------: |
+  | Raw SGM            |    14.64 |     14.88 |     3.685 |
+  | Post-processed SGM |    13.15 |     13.37 |     3.337 |
+  | RefineNet (ours)   | **7.08** |  **7.36** | **1.455** |
+
+  | Ranking                 | AUSE EPE (px) | AUSE D1 (%) |
+  | ----------------------- | ------------: | ----------: |
+  | Predicted *b* (ours)    |     **0.219** |    **0.40** |
+  | Left-right check        |         0.523 |        2.65 |
+  | Random                  |         1.131 |        6.66 |
+  | SGM + left-right check* |         0.883 |        4.62 |
+
+  \*Ranks SGM's own predictions, against SGM's oracle.
+
+  | Region   | Raw SGM D1 (%) | RefineNet D1 (%) |
+  | -------- | -------------: | ---------------: |
+  | Other    |          10.38 |             4.76 |
+  | SGM hole |          62.41 |            26.59 |
+  | Occluded |          98.71 |            66.63 |
+
+  RefineNet fixed 63.0% of SGM's outliers, and turned 1.94% of SGM's correct pixels into outliers.
