@@ -63,3 +63,36 @@ def oracle(pred, gt, fractions, metric="epe"):
         removed = (fractions * n).astype(int)
         return np.maximum(0, num_outliers - removed) / (n - removed)
     raise ValueError(f"Unknown metric: {metric}")
+
+
+def auc(curve, fractions):
+    """Area under a sparsification curve (trapezoidal rule). Lower is better.
+
+    Args:
+        curve: (F,) float NumPy array, the metric of the remaining pixels at
+            each fraction.
+        fractions: (F,) float NumPy array, the fractions removed, increasing.
+
+    Returns:
+        float: the area under the curve.
+    """
+    return float(np.trapezoid(curve, fractions))
+
+
+def ause(curve, oracle_curve, fractions):
+    """Area under the sparsification error: AUC(curve) - AUC(oracle_curve).
+
+    Measures how far an uncertainty ranking is from the best possible one.
+    Always >= 0 (the oracle is optimal); 0 means a perfect ranking. Lower is
+    better.
+
+    Args:
+        curve: (F,) float NumPy array, a method's sparsification curve.
+        oracle_curve: (F,) float NumPy array, the oracle's curve for the same
+            predictions, metric, and fractions.
+        fractions: (F,) float NumPy array, the fractions removed, increasing.
+
+    Returns:
+        float: the AUSE.
+    """
+    return auc(curve, fractions) - auc(oracle_curve, fractions)
