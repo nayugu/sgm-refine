@@ -47,3 +47,19 @@ def sparsification_curve(scores, pred, gt, fractions, metric="epe"):
             outliers, valid = d1_numpy(gt_k, pred_k, np.ones_like(gt_k, dtype=bool))
             metric_curve[i] = outliers / valid
     return metric_curve
+
+
+def oracle(pred, gt, fractions, metric="epe"):
+    """Best possible sparsification curve: pixels removed in order of their true error.
+
+    For EPE, that's sorting by absolute error. For D1, the best ordering removes
+    the outliers first, so the curve is max(0, O - k) / (N - k).
+    """
+    if metric == "epe":
+        return sparsification_curve(np.abs(pred - gt), pred, gt, fractions, metric)
+    if metric == "d1":
+        n = len(gt)
+        num_outliers, _ = d1_numpy(gt, pred, np.ones_like(gt, dtype=bool))
+        removed = (fractions * n).astype(int)
+        return np.maximum(0, num_outliers - removed) / (n - removed)
+    raise ValueError(f"Unknown metric: {metric}")
