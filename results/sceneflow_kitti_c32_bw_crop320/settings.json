@@ -1,0 +1,23 @@
+{
+  "checkpoint": "runs/sceneflow_kitti_c32_bw_crop320/last.pt",
+  "model_config": {
+    "in_channels": 5,
+    "channels": 32,
+    "dilations": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      16,
+      8,
+      4,
+      2,
+      1
+    ]
+  },
+  "iter": 19999,
+  "device": "cuda",
+  "split": "val"
+}
