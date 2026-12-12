@@ -106,3 +106,26 @@ def make_postprocessed_sgm(block_size=BLOCK_SIZE, num_disparities=NUM_DISPARITIE
         speckleRange=2,  # ...whose disparity varies by at most 2 px (scaled by 16 internally)
         mode=cv2.STEREO_SGBM_MODE_HH,
     )
+
+
+def right_disparity(stereo, left, right):
+    """Right-referenced disparity, via the flip trick.
+
+    Flipping both images horizontally and swapping them turns the right image
+    into a valid "left" reference: a right pixel at x_r matches the left pixel
+    at x_r + d, which after flipping lies d columns to the left, i.e. a
+    standard positive disparity. The result is flipped back.
+
+    Args:
+        stereo: Configured OpenCV stereo matcher.
+        left, right: (H, W, 3) uint8 NumPy arrays, the original left and right images.
+
+    Returns:
+        (disp, mask): like padded_stereo, but referenced to the right image.
+    """
+    disp, mask = padded_stereo(
+        stereo,
+        np.ascontiguousarray(right[:, ::-1]),
+        np.ascontiguousarray(left[:, ::-1]),
+    )
+    return np.ascontiguousarray(disp[:, ::-1]), np.ascontiguousarray(mask[:, ::-1])

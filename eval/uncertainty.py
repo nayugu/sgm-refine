@@ -96,3 +96,29 @@ def ause(curve, oracle_curve, fractions):
         float: the AUSE.
     """
     return auc(curve, fractions) - auc(oracle_curve, fractions)
+
+
+def lr_score(disp_left, mask_left, disp_right, mask_right):
+    """Left-right consistency score per left pixel: |d_L(x) - d_R(x - d_L(x))|.
+
+    Higher means less consistent (less trustworthy). Pixels that can't be
+    checked (no left estimate, match outside the image, or no right estimate
+    there) get +inf, i.e. maximally uncertain.
+
+    Args:
+        disp_left, mask_left: (H, W) left-referenced disparity and validity.
+        disp_right, mask_right: (H, W) right-referenced disparity and validity.
+
+    Returns:
+        (H, W) float NumPy array of scores.
+    """
+    h, w = disp_left.shape
+    rows = np.arange(h)[:, None]
+    x_right = np.rint(np.arange(w)[None, :] - disp_left).astype(int)
+    inside = (x_right >= 0) & (x_right < w)
+    x_safe = np.clip(x_right, 0, w - 1)
+
+    checkable = mask_left & inside & mask_right[rows, x_safe]
+    score = np.full((h, w), np.inf)
+    score[checkable] = np.abs(disp_left - disp_right[rows, x_safe])[checkable]
+    return score
