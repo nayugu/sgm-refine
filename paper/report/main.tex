@@ -1,5 +1,6 @@
 \documentclass{article}
 
+\PassOptionsToPackage{numbers, compress}{natbib}
 \usepackage[final]{neurips_2020}
 
 \usepackage[utf8]{inputenc} % allow utf-8 input
@@ -16,7 +17,7 @@
 
 \graphicspath{{../figures/}} % figures live in paper/figures/
 
-\title{TODO: title}
+\title{LURN: Lightweight Uncertainty-Aware Refinement of Semi-Global Matching}
 
 \author{%
   Nathan Gu \\
@@ -30,36 +31,149 @@
 \maketitle
 
 \begin{abstract}
-  TODO
+  THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
+
+Lightweight Uncertainty-aware Refinement Network (LURN).
+
 TODO: problem, motivation, contributions.
 
 TODO: open-source disclosure (required at the end of the introduction).
 
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
 \section{Related work}
 \label{sec:related}
-TODO (at least 6 papers).
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
+THIS IS FILLER
+
 
 \section{Methods}
 \label{sec:methods}
 
-\subsection{Overview}
-Given 
+Given a rectified stereo pair, our primary goal is to estimate a disparity map in conjunction with per-pixel uncertainty, at low computational cost. Many traditional stereo pipelines consist of a matching stage and a refinement stage~\cite{hirschmuller2008sgm,khamis2018stereonet}. For example, \citet{hirschmuller2008sgm} proposed Semi-Global Matching (SGM) for the matching stage, followed by various post-processing techniques in the refinement stage.
 
-\subsection{Why refinement should beat the baseline}
-TODO
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{architecture.pdf}
+  \caption{LURN model architecture.}
+  \label{fig:architecture}
+\end{figure}
 
-\subsection{Network}
-TODO
+We follow this overall structure but replace the original post-processing techniques with a lightweight deep network, LURN (Figure~\ref{fig:architecture}).
+To be precise, given the rectified stereo pair, SGM outputs a semi-dense disparity map $d_{\text{sgm}}$ and a validity mask $m_{\text{sgm}}$ marking valid predictions. The input to LURN is a five-channel concatenation of the RGB channels of the left image $I$ (but not the right image), $d_{\text{sgm}}$ (holes set to 0), and $m_{\text{sgm}}$. We normalize all inputs to $[0, 1]$ by dividing $I$ by 255, dividing $d_{\text{sgm}}$ by the maximum disparity SGM can output (128), and encoding $m_{\text{sgm}}$ as 0 or 1. LURN then outputs two maps. The first is $\Delta$, a per-pixel correction that gives the final disparity map
+\begin{equation}
+  \hat{d} = d_{\text{sgm}} + \Delta .
+\end{equation}
+The second is $\log b$, the logarithm of a learned uncertainty $b$, which estimates the expected absolute error $|d_{\text{gt}} - \hat{d}|$ between the ground truth $d_{\text{gt}}$ and $\hat{d}$. Note that SGM's holes are effectively predicted rather than refined, since $d_{\text{sgm}}$ is 0 there.
 
-\subsection{Loss and uncertainty}
-TODO
+\subsection{Architecture}
+\label{sec:architecture}
 
-\subsection{Training}
-TODO
+LURN is composed of a stem, a stack of $N = 11$ dilated residual blocks, and an output head.
+The default configuration, $C = 32$, contains 104,546 parameters.
+
+\paragraph{Stem.}
+The stem is a $3 \times 3$ convolutional layer that accepts 5 channels and outputs $C$ channels.
+
+\paragraph{Dilated residual blocks.}
+Each residual block is a pre-activation block consisting of batch normalization, ReLU, and a
+$3 \times 3$ dilated convolution with padding equal to its dilation, such that the output height
+and width match the input height and width, followed by a residual connection to stabilize training.
+$N$ blocks with dilations $r = 1, 2, 4, 8, 16, 32, 16, 8, 4, 2, 1$, respectively, are stacked to form
+the body of the network, giving a receptive field of 193 pixels at full resolution.
+
+\paragraph{Output head.}
+The output head is similar to a standard non-residual pre-activation convolutional block:
+it is composed of batch normalization, ReLU, and a convolutional layer with a kernel size of 3 and
+padding of 1, outputting two channels per pixel, $\Delta$ and $\log b$ respectively.
+Its convolution is initialized to zero, so that the untrained network returns $d_{\mathrm{sgm}}$
+unchanged, with $b = 1$: training starts from SGM's estimate and only has to learn corrections.
+
+\subsection{Loss}
+\label{sec:loss}
+
+\paragraph{Laplace negative log-likelihood.}
+We define the loss function using the Laplace negative log-likelihood.
+Modeling the error at each pixel as Laplace-distributed with scale $b$, the negative
+log-likelihood is, up to a constant,
+\begin{equation}
+  \ell = \frac{|\hat{d} - d_{\mathrm{gt}}|}{b} + \log b,
+  \label{eq:nll}
+\end{equation}
+which we compute as $|\hat{d} - d_{\mathrm{gt}}| \cdot \exp(-\log b) + \log b$ from the
+network's output $\log b$.
+For a given error, $\ell$ is minimized when $b$ equals the absolute error, so over many pixels,
+$b$ learns to estimate the expected absolute error.
+To avoid overflow, we clamp $\log b$ to $[-5, 5]$.
+The loss is the weighted average over the pixels $p$ with ground truth,
+\begin{equation}
+  L = \frac{\sum_p w_p \, \ell_p}{\sum_p w_p},
+  \label{eq:loss}
+\end{equation}
+where $w_p$ is the boundary weight of pixel $p$, or 1 without boundary weighting.
+
+\paragraph{Boundary weighting.}
+Boundary weights are per-pixel weights between 1 and $w_b$.
+We calculate these boundary weights by finding depth edges, discarding edges caused by gaps in the
+ground truth, and spreading them into a band.
+We apply the Sobel operator to the ground-truth disparity $d_{\mathrm{gt}}$ and divide by 4 to
+approximate its partial derivatives with respect to $x$ and $y$, $\partial_x$ and $\partial_y$,
+then compute the gradient magnitude $g = \sqrt{\partial_x^2 + \partial_y^2}$, in pixels of
+disparity per pixel.
+Since gaps in the ground truth would otherwise look like edges, we only keep pixels whose whole
+$3 \times 3$ window has ground truth.
+Pixels that are edges are those with $g$ above a threshold $\tau$, among these valid pixels.
+We chose $\tau = 2.5$ by inspecting Scene Flow training samples by eye.
+Finally, we convolve the edge map with a Gaussian kernel ($\sigma = 1.5$, normalized to a peak
+of 1), then clamp the result such that the maximum value is 1, giving a band $B$ around each edge.
+The boundary weights are then $1 + (w_b - 1) \cdot B$.
+We use $w_b = 2$; $w_b = 1$ disables boundary weighting. Figure~\ref{fig:boundary_weights} shows the weights for a Scene Flow training frame, alongside SGM's errors.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{boundary_weights.pdf}
+  \caption{Boundary weights on a Scene Flow training frame.}
+  \label{fig:boundary_weights}
+\end{figure}
+
 
 \section{Experiments}
 \label{sec:experiments}
@@ -137,7 +251,7 @@ TODO
 \label{sec:conclusion}
 TODO: discussion, limitations, future work.
 
-\bibliographystyle{plainnat}
+\bibliographystyle{unsrtnat}
 \bibliography{references}
 
 \end{document}
