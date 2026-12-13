@@ -1,0 +1,119 @@
+% Pipeline / architecture diagram for the report (block-diagram style).
+% Build (from this folder):
+%   DATA=../../../../datasets python make_thumbnails.py   # once, renders the PNGs
+%   pdflatex pipeline_vertical.tex && cp pipeline_vertical.pdf ../pipeline_vertical.pdf
+% Include with e.g. \includegraphics[width=0.6\linewidth]{pipeline_vertical.pdf}.
+\documentclass[10pt,border=3pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[scaled=0.92]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[italic]{mathastext} % sans-serif math, to match the labels
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+
+% Pastel block colors.
+\definecolor{cSGM}{HTML}{F6DADA}   % pink: classical stage
+\definecolor{cStem}{HTML}{DCDDF0}  % lavender: input projection
+\definecolor{cNorm}{HTML}{F1F5C8}  % yellow: BatchNorm + ReLU
+\definecolor{cConv}{HTML}{CFE7F5}  % blue: dilated convolution
+\definecolor{cHead}{HTML}{FBE3C2}  % orange: output head
+\definecolor{cExp}{HTML}{D6EAD8}   % green: exp
+\definecolor{cBox}{HTML}{F2F2F2}   % grey container
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{skip}{HTML}{C8553D}   % SGM red from the paper's palette
+
+\begin{document}
+\begin{tikzpicture}[
+    ink, line width=0.9pt, line cap=round, line join=round,
+    >={Stealth[length=5pt,width=4.5pt]},
+    block/.style={draw=ink, rounded corners=2.5pt, minimum width=3.1cm,
+                  minimum height=0.52cm, align=center, inner sep=2pt, font=\small},
+    arr/.style={->, draw=ink, line width=0.9pt},
+    thumb/.style={inner sep=0, outer sep=0, draw=ink, line width=0.6pt},
+    lbl/.style={font=\small, align=center, inner sep=1pt},
+    small/.style={font=\footnotesize, align=center, inner sep=1pt},
+    tiny/.style={font=\scriptsize, align=center, inner sep=1pt, text=ink!75},
+    op/.style={circle, draw=ink, fill=white, inner sep=0pt, minimum size=0.36cm},
+  ]
+  \def\TW{2.4cm}\def\TH{1.2cm}
+
+  % ------------------------------------------------------------- inputs
+  \node[thumb] (L) at (-1.45,0) {\includegraphics[width=\TW,height=\TH]{left.png}};
+  \node[thumb] (R) at ( 1.45,0) {\includegraphics[width=\TW,height=\TH]{right.png}};
+  \node[lbl, below=3pt of L] {Left image $I$};
+  \node[lbl, below=3pt of R] {Right image};
+
+  % ------------------------------------------------------------- SGM
+  \node[block, fill=cSGM, minimum width=5.3cm, minimum height=0.8cm] (SGM) at (0,1.55)
+    {Semi-Global Matching};
+  \node[tiny, right=4pt of SGM, align=left] {fixed,\\no learning};
+  \draw[arr] (L.north) -- (L.north |- SGM.south);
+  \draw[arr] (R.north) -- (R.north |- SGM.south);
+
+  % ------------------------------------------------------------- concatenate
+  \node[op] (CAT) at (0,3.05) {\scriptsize$\|$};
+  \draw[arr] ($(SGM.north)+(-0.5,0)$) -- node[small, left, pos=0.35] {$m_{\mathrm{sgm}}$}
+    ($(SGM.north)+(-0.5,0.45)$) to[out=90, in=225] (CAT.south west);
+  \draw[arr] ($(SGM.north)+(0.5,0)$) -- node[small, right, pos=0.35] {$d_{\mathrm{sgm}}$}
+    ($(SGM.north)+(0.5,0.45)$) coordinate (Dbr) to[out=90, in=315] (CAT.south east);
+  % The left image also enters the network (side input, like positional encoding).
+  \draw[arr] (L.west) -- ++(-0.35,0) |- (CAT.west);
+  \node[small, anchor=south] at (-1.45,3.05) {$I$};
+  \node[tiny, anchor=north west] at ($(CAT.east)+(0.08,-0.02)$) {concat, 5 ch};
+
+  % ------------------------------------------------------------- LURN
+  \node[block, fill=cStem] (STEM) at (0,3.85) {Conv $3{\times}3$};
+  \draw[arr] (CAT.north) -- (STEM.south);
+
+  % Residual block, repeated 11 times.
+  \def\cb{4.45}\def\ct{7.15}
+  \filldraw[fill=cBox, draw=ink, rounded corners=6pt] (-2.0,\cb) rectangle (2.0,\ct);
+  \node[block, fill=cNorm] (BN) at (0,5.2) {BatchNorm, ReLU};
+  \node[block, fill=cConv, minimum height=0.85cm] (CONV) at (0,6.05)
+    {Dilated Conv $3{\times}3$\\[-1pt]{\footnotesize dilation $r$}};
+  \node[op] (ADD) at (0,6.8) {\small$+$};
+  \draw[arr] (STEM.north) -- (BN.south);
+  \draw[arr] (BN.north) -- (CONV.south);
+  \draw[arr] (CONV.north) -- (ADD.south);
+  \coordinate (Br) at (0,4.72);
+  \fill (Br) circle (1.3pt);
+  \draw[arr] (Br) -- (-1.75,4.72) |- (ADD.west);
+  \node[lbl, anchor=east, font=\normalsize] at (-2.15,6.1) {$11\times$};
+  \node[tiny, anchor=north east, align=right] at (-2.15,5.8)
+    {$r = 1, 2, 4, 8,$\\$16, 32, 16,$\\$8, 4, 2, 1$};
+
+  % Head.
+  \node[block, fill=cNorm] (HBN) at (0,7.7) {BatchNorm, ReLU};
+  \node[block, fill=cHead] (HEAD) at (0,8.45) {Conv $3{\times}3 \rightarrow 2$ ch};
+  \node[tiny, right=3pt of HEAD, align=left] {zero-\\init};
+  \draw[arr] (ADD.north) -- (HBN.south);
+  \draw[arr] (HBN.north) -- (HEAD.south);
+
+  % ------------------------------------------------------------- outputs
+  \node[block, fill=cExp, minimum width=0.9cm] (EXP) at (-1.45,9.45) {exp};
+  \node[op] (PLUS) at (1.45,9.45) {\small$+$};
+  \draw[arr] ($(HEAD.north)+(-0.3,0)$) -- ++(0,0.2) -| (EXP.south);
+  \draw[arr] ($(HEAD.north)+(0.3,0)$) -- ++(0,0.2) -| (PLUS.south);
+  \node[small, anchor=east] at (-1.52,8.93) {$\log b$};
+  \node[small, anchor=west] at (1.52,8.93) {$\Delta$};
+
+  % Residual connection around the whole network: refined = SGM + correction.
+  \draw[arr, skip] (Dbr) -| (3.0,4.0) -- (3.0,9.45) -- (PLUS.east);
+  \fill[skip] (Dbr) circle (1.3pt);
+  \node[tiny, text=skip, rotate=90, anchor=south] at (3.0,8.55) {$d_{\mathrm{sgm}}$};
+
+  \node[thumb] (B)  at (-1.45,10.7) {\includegraphics[width=\TW,height=\TH]{b.png}};
+  \node[thumb] (DH) at ( 1.45,10.7) {\includegraphics[width=\TW,height=\TH]{refined.png}};
+  \draw[arr] (EXP.north) -- (B.south);
+  \draw[arr] (PLUS.north) -- (DH.south);
+  \node[lbl, above=3pt of B] {Uncertainty $b$};
+  \node[lbl, above=3pt of DH] {Refined disparity $\hat d$};
+
+  % ------------------------------------------------------------- brace
+  \draw[decorate, decoration={brace, amplitude=5pt}, line width=0.7pt]
+    (3.35,8.75) -- (3.35,3.55)
+    node[midway, right=7pt, lbl, align=left] {LURN\\[1pt]
+      {\footnotesize 32 channels}\\{\footnotesize 105k params}\\{\footnotesize full resolution}};
+\end{tikzpicture}
+\end{document}

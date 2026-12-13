@@ -1,0 +1,31 @@
+# Experiment findings
+
+- LURN substantially outperforms both raw and post-processed SGM on every metric.
+- LURN fixes most of SGM's outliers, while breaking only a small fraction of SGM's correct pixels.
+- Classical post-processing mostly *removes* bad pixels rather than fixing them: it improves accuracy only slightly, while discarding a sizable share of pixels that must then be filled in.
+- LURN's improvement is consistent across scenes, not driven by a few.
+- LURN improves most in SGM's holes and on ordinary pixels.
+- Occluded pixels see a large improvement but remain by far the hardest region: their match is invisible in the right image, so their disparity can only be inferred from context, a form of aleatoric uncertainty.
+- The uncertainty head recognizes occlusions without occlusion labels: b is far higher on occluded pixels, visible as a consistent high-uncertainty wedge at the left border.
+- b ranks errors far better than the left-right check, coming much closer to the oracle.
+- The full LURN pipeline (refinement plus b) beats the classical pipeline (SGM plus its left-right check) at every removal fraction.
+- b captures the halos from SGM's edge fattening well.
+- b is overconfident on fine structures and car bodies: these regions show errors but uniformly low b.
+- The sparsification curve for b flattens at large removal fractions while the oracle keeps falling: the remaining errors are ones b can't distinguish, such as those overconfident regions.
+- On car bodies, LURN also breaks some pixels SGM got right; likely cause: reflective paint.
+- b is interpretable: it's in pixels, and estimates the expected error, rather than an abstract confidence score. (Supported by the calibration plot, if it shows close agreement.)
+- Boundary weighting gives a small but consistent gain, at both crop sizes.
+- Why boundary weighting's effect is small: SGM's largest errors (occlusions, textureless regions) aren't at depth edges, and on KITTI, sparse ground truth leaves many edges undetected.
+- Larger training crops help consistently, in every matching pair.
+- Larger crops help much more on Scene Flow than on KITTI, consistent with dense ground truth rewarding context.
+- Zero-shot transfer from Scene Flow is worse than SGM itself.
+- A standard low-learning-rate fine-tune made pretraining look harmful: it plateaued worse than training from scratch.
+- With a full fine-tune, pretraining helps at 320×640 but not at 256×512, matching the much better 320×640 pretraining on Scene Flow itself.
+- Lesson: the fine-tuning recipe matters as much as pretraining itself.
+- On Scene Flow's dense ground truth, refinement halves EPE but barely moves D1: the remaining errors are fine detail that SGM's output and the left image can't resolve, which motivates giving the network the right image.
+- Doubling the width roughly quadruples parameters and computation (quadratic in width), but runtime grows less, since a small network underuses the GPU.
+- Halving the width costs noticeable accuracy, yet even the 16-channel network clearly beats post-processed SGM.
+- Whether gains plateau from 32 to 64 channels: pending the 64-channel result.
+- LURN adds only a small overhead on top of SGM on a GPU; on a CPU, it's slower than SGM itself.
+- End-to-end networks remain far more accurate; LURN's value is cheaply improving existing SGM pipelines, with uncertainty.
+- Limitations: one run per configuration; the validation split doubles as the test set; runtime compares CPU SGM with a GPU network.

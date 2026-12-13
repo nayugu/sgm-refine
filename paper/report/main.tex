@@ -21,7 +21,6 @@
 
 \author{%
   Nathan Gu \\
-  Khoury College of Computer Sciences\\
   Northeastern University\\
   gu.nat@northeastern.edu \\
 }
@@ -44,7 +43,7 @@ THIS IS FILLER
 \label{sec:intro}
 
 Lightweight Uncertainty-aware Refinement Network (LURN).
-
+ 
 TODO: problem, motivation, contributions.
 
 TODO: open-source disclosure (required at the end of the introduction).
@@ -88,11 +87,13 @@ THIS IS FILLER
 \section{Methods}
 \label{sec:methods}
 
-Given a rectified stereo pair, our primary goal is to estimate a disparity map in conjunction with per-pixel uncertainty, at low computational cost. Many traditional stereo pipelines consist of a matching stage and a refinement stage~\cite{hirschmuller2008sgm,khamis2018stereonet}. For example, \citet{hirschmuller2008sgm} proposed Semi-Global Matching (SGM) for the matching stage, followed by various post-processing techniques in the refinement stage.
+\subsection{Overview}
+\label{sec:overview}
+Given a rectified stereo pair, our primary goal is to estimate a disparity map in conjunction with per-pixel uncertainty, at low computational cost. Many traditional stereo pipelines consist of a matching stage and a refinement stage~\cite{scharstein2002taxonomy}. For example, \citet{hirschmuller2008sgm} proposed Semi-Global Matching (SGM) for the matching stage, followed by various post-processing techniques in the refinement stage.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{architecture.pdf}
+  \includegraphics[width=\linewidth]{pipeline.pdf}
   \caption{LURN model architecture.}
   \label{fig:architecture}
 \end{figure}
@@ -102,7 +103,9 @@ To be precise, given the rectified stereo pair, SGM outputs a semi-dense dispari
 \begin{equation}
   \hat{d} = d_{\text{sgm}} + \Delta .
 \end{equation}
-The second is $\log b$, the logarithm of a learned uncertainty $b$, which estimates the expected absolute error $|d_{\text{gt}} - \hat{d}|$ between the ground truth $d_{\text{gt}}$ and $\hat{d}$. Note that SGM's holes are effectively predicted rather than refined, since $d_{\text{sgm}}$ is 0 there.
+The second is $\log b$, the logarithm of a learned uncertainty $b$, which estimates the expected absolute error $|d_{\text{gt}} - \hat{d}|$ between the ground truth $d_{\text{gt}}$ and $\hat{d}$. Note that SGM's holes are effectively predicted rather than refined, since $d_{\text{sgm}}$ is 0 there. 
+
+Sections~\ref{sec:architecture}--\ref{sec:training} give the details of the model and training algorithm: the architecture, the loss, and the training procedure. Section~\ref{sec:intuition} gives the intuition for why LURN should improve on SGM.
 
 \subsection{Architecture}
 \label{sec:architecture}
@@ -125,7 +128,7 @@ The output head is similar to a standard non-residual pre-activation convolution
 it is composed of batch normalization, ReLU, and a convolutional layer with a kernel size of 3 and
 padding of 1, outputting two channels per pixel, $\Delta$ and $\log b$ respectively.
 Its convolution is initialized to zero, so that the untrained network returns $d_{\mathrm{sgm}}$
-unchanged, with $b = 1$: training starts from SGM's estimate and only has to learn corrections.
+unchanged, with $b = 1$: training starts from SGM's estimate and only has to learn corrections. 
 
 \subsection{Loss}
 \label{sec:loss}
@@ -174,6 +177,96 @@ We use $w_b = 2$; $w_b = 1$ disables boundary weighting. Figure~\ref{fig:boundar
   \label{fig:boundary_weights}
 \end{figure}
 
+\subsection{Training}
+\label{sec:training}
+
+We pretrain on the Driving subset of Scene Flow~\cite{Mayer_2016_CVPR}, which consists of 4,400
+synthetically rendered stereo frames at $540 \times 960$ with dense ground truth.
+However, in a sample of frames, roughly 27\% of pixels exceed SGM's 128-disparity range, all in the
+near road at the bottom.
+Cropping to the first 384 rows removes almost all of them; we mark the few remaining pixels above
+128 as invalid.
+All frames come from one continuous rendered drive, so to prevent leakage between training and
+validation, we split each sequence by position: the first 80\% for training and the last 15\% for
+validation, discarding the 5\% in between as a buffer, which gives 3,520 training and 660
+validation frames.
+
+We fine-tune and evaluate on KITTI 2015~\cite{Menze2015CVPR}, which consists of 200 real-world
+scenes of about $1242 \times 375$ pixels with sparse LiDAR-based disparity ground truth.
+We use scenes 0--156 for training and 157--199 for validation, such that no known raw drive appears
+in both.
+
+In both stages, we train on random $320 \times 640$ crops with a batch size of 8, and run on full
+images at test time.
+We use the Adam optimizer~\cite{kingma2017adammethodstochasticoptimization} with default hyperparameters and a learning rate of
+$10^{-3}$, decayed to zero over each stage with a cosine annealing schedule~\cite{loshchilov2017sgdr}.
+Each stage runs for 20,000 iterations, and fine-tuning starts from the pretrained weights.
+We use boundary weighting ($w_b = 2$) in both stages.
+Pretraining took 4.24 hours on an NVIDIA V100 (32\,GB), and fine-tuning 1.52 hours on an NVIDIA
+P100 (12\,GB).
+Since different GPUs were used for training, training times are not directly comparable.
+
+\subsection{Intuition: why LURN improves on SGM}
+\label{sec:intuition}
+
+In this subsection, we motivate our design with three desiderata.
+
+\subsubsection{Accurate dense disparity maps}
+SGM has already solved the matching for most pixels: on our KITTI validation split, about 85\% of
+ground-truth pixels are within the D1 threshold. Correcting its output is therefore much easier than
+estimating disparity from scratch, and a small network can suffice.
+
+SGM's remaining errors fall into three kinds. First, SGM makes predictable mistakes on reflective
+surfaces and in textureless regions. These errors form coherent blobs bounded by textured edges
+(e.g., rails, lane markings; Figure~\ref{fig:errors}), likely because the smoothness term dominates
+where the matching cost is uninformative. These regions are often recognizable in the image itself,
+which is why LURN sees the left image, and fixing a large blob requires context, which the dilated
+blocks provide. Second, SGM errs at depth discontinuities (edge fattening). We target these through
+boundary weighting, and by keeping full resolution throughout, since downsampling would blur them.
+Additionally, the NLL's error term is an L1 loss scaled by $1/b$, which optimizes for the median
+rather than the mean; unlike a squared loss, it does not average across discontinuities, which we
+expect to give sharper predicted boundaries. Third, SGM makes mistakes at the left border, which is
+occluded in the right camera's view. Some of these pixels cannot be fixed, only flagged, which
+motivates the uncertainty.
+
+The locality of the above mistakes makes a convolutional neural network a natural choice.
+Finally, pretraining on Scene Flow provides dense ground truth, supervising the fine detail and
+edges that KITTI's sparse ground truth rarely covers.
+
+\subsubsection{Low computational cost}
+LURN performs no matching, so it needs no cost volume, which is where most of the computation in
+end-to-end stereo networks goes~\cite{kendall2017endtoendlearninggeometrycontext}.
+With $C = 32$, it has about 105k parameters, and it produces its output in a single forward pass,
+without the iterative updates of methods such as
+RAFT-Stereo~\cite{lipson2021raftstereomultilevelrecurrentfield}.
+
+The mistakes SGM makes are local, but enough context is necessary to identify and correct them.
+We employ dilations because they enable a larger receptive field without additional parameters or
+computation compared to an undilated convolution.
+Residual connections stabilize training of the 11-block stack, and pass SGM's information through
+unchanged.
+
+Moreover, our output head requires no confidence labels and gives uncertainty nearly for free,
+costing a few hundred parameters and negligible extra computation in the same forward pass.
+In comparison, commonly used techniques for estimating uncertainty include Monte Carlo
+dropout~\cite{kendall2017uncertaintiesneedbayesiandeep,pmlr-v48-gal16}, which runs many forward
+passes per image, and ensemble methods~\cite{lakshminarayanan2017simplescalablepredictiveuncertainty},
+which require training multiple models.
+
+\subsubsection{Uncertainty awareness}
+As motivated in Section~\ref{sec:intro}, downstream systems need to know which pixels to trust.
+Since the disparity map and uncertainty are predicted from the same features, the two are naturally
+coupled. The NLL also lets the network attenuate the loss on pixels it cannot fix, so that they do
+not dominate training~\cite{kendall2017uncertaintiesneedbayesiandeep}.
+
+Finally, the uncertainty makes the output interpretable: $b$ is in pixels and estimates the expected
+absolute error, so a user can read each pixel's reliability directly, rather than as an abstract
+confidence score.
+
+\subsubsection{Side benefits}
+As a side benefit, LURN is simple and flexible. The zero-initialized head makes training start from
+SGM's estimate, and at test time, LURN applies to images of any size out of the box, without
+cropping, downsampling, or upsampling.
 
 \section{Experiments}
 \label{sec:experiments}
@@ -231,6 +324,7 @@ TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
 
 \subsection{What does each design choice contribute?}
 \label{sec:q3}
+- Cropping
 
 \begin{table}[t]
   \caption{TODO}
@@ -243,9 +337,7 @@ TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
 \label{sec:q4}
 TODO (width figure and efficiency table, once the results land).
 
-\subsection{What does it cost?}
-\label{sec:q5}
-TODO
+
 
 \section{Conclusion}
 \label{sec:conclusion}
