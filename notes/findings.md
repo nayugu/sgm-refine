@@ -1,5 +1,7 @@
 # Experiment findings
 
+This document is an *initial* collection of every finding I could think of, drafted before writing the report. Some points were later revised or dropped after checking them against the figures; the final, verified versions are in the report.
+
 - LURN substantially outperforms both raw and post-processed SGM on every metric.
 - LURN fixes most of SGM's outliers, while breaking only a small fraction of SGM's correct pixels.
 - Classical post-processing mostly *removes* bad pixels rather than fixing them: it improves accuracy only slightly, while discarding a sizable share of pixels that must then be filled in.

@@ -492,6 +492,25 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   | Occluded |          98.71 |            66.63 |
 
   - RefineNet fixed 63.0% of SGM's outliers, and turned 1.94% of SGM's correct pixels into outliers.
-- Limitation, visible in two figures: on car bodies, b is overconfident, and RefineNet breaks some pixels SGM got right. Likely reflective paint.
-- Decided on published numbers (RAFT-Stereo, HITNet, LightStereo) as reference rows only, marked as test-set results: different split, training data, and hardware.
-- Next: re-run figures.ipynb (errors_grid.pdf is still the 4-row version), width figure and efficiency table once the post-processing lands, captions, writing.
+- Limitation, visible in two figures: on car bodies, b is overconfident, and RefineNet breaks some pixels SGM got right. Likely reflective paint?
+
+## 2026-12-13 to 2026-12-14
+
+- Explorer went down for maintenance. The 64-channel fine-tune was cancelled at iter 13,600 of 20k. Its val D1 was already 6.6% at iter 13,500, below the 32-channel main model's 7.08%. No GPUs came back before the deadline, so it was dropped.
+- Width comparison (KITTI only, 320x640): 16 ch 8.99%, 32 ch 7.60%, 64 ch ~7.1% D1. Diminishing returns: halving costs ~1.4 pts, doubling gains ~0.5, while params and FLOPs grow ~4x.
+- Benchmarks on one machine (Xeon Gold 6132, 4 cores; V100). Raw SGM takes 375 ms on the CPU. LURN adds 15 / 23 / 54 ms on the GPU at 16 / 32 / 64 ch (4% / 6% / 14%), and 280 / 678 / 1745 ms on the CPU.
+- Renamed RefineNet to LURN (Lightweight Uncertainty-aware Refinement Network). RefineNet is already an existing segmentation network (Lin et al., CVPR 2017).
+- Observations on the uncertainty:
+  - b is consistently somewhat overconfident. Below b ≈ 0.3 px, the actual error stops decreasing and stays near 0.4 px, which is also where the EPE sparsification curve plateaus.
+  - b outlines object boundaries sharply, but is uniformly low inside compact objects like cars and tree trunks, even where the error is high. On large surfaces like the road, it tracks the error well.
+  - LURN broke SGM's correct disparity on a car's side mirror (scene 170), and b did not flag it. Both outputs come from the same features, so they fail together.
+- Replaced the regions figure's right panel with a scatter of all ground-truth pixels: 83.7% correct in both, 9.2% fixed, 1.7% broken, 5.4% outlier in both. Consistent with the pooled D1s.
+- Read the closest prior work.
+  - Detect-Replace-Refine also refines a disparity map from the left image only. It finds residual correction works best when few input pixels are wrong, and replacement works better for large errors. Gains over residual-only on KITTI are modest.
+  - CCNN learns confidence from the disparity map alone.
+  - RAFT-Stereo reaches 1.96% D1 on KITTI's test set, and ~5.7% bad-3 zero-shot (different evaluation set), vs. LURN's 7.36% bad-3 after fine-tuning.
+- Wrote the report in the NeurIPS 2020 template, 8 pages, structured after Vaswani et al.
+  - Decision: cut the per-scene and width figures, and the boundary-weights figure's ground-truth panel, to fit 8 pages. No appendix or Broader Impact, since the template allows nothing else after page 8 and the assignment requires exactly five sections.
+  - Disclosed OpenCV's SGM, the ported KITTI interpolation, and AI use.
+- Added scripts/demo.py. It runs SGM and LURN on two KITTI pairs in demo/, verified against predict.py.
+- Submitted the report and the code.
