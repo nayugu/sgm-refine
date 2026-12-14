@@ -1,13 +1,13 @@
 # Fdb version 4
-["bibtex main"] 1797237670.27609 "main.aux" "main.bbl" "main" 1797237691.61447 0
+["bibtex main"] 1797237670.27609 "main.aux" "main.bbl" "main" 1797238315.05517 0
   "./references.bib" 1797237664.11814 9254 d4e5268ee1fad7f8d7860cc2f179cbf4 ""
   "/usr/local/texlive/2026/texmf-dist/bibtex/bst/natbib/unsrtnat.bst" 1233624470 24550 a41a6405f4de768c43e871d9fbce2bc8 ""
-  "main.aux" 1797237691.23751 10852 4aea0dd5c5937c3b90e913bd91e649c2 "pdflatex"
+  "main.aux" 1797238314.68212 10852 4aea0dd5c5937c3b90e913bd91e649c2 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797237690.32389 "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" "main.pdf" "main" 1797237691.61467 0
+["pdflatex"] 1797238313.81346 "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" "main.pdf" "main" 1797238315.0554 0
   "../figures/boundary_weights.pdf" 1797225899.94838 260503 053ffa4b7a5e9273446d85f6bc5ce5a6 ""
   "../figures/calibration.pdf" 1797175767.95411 14558 2b6856d1ae87a9a454b074ad87daa098 ""
   "../figures/error_vs_uncertainty.pdf" 1797175761.87609 775371 3fc9bcdd91f023ac381ee8973a272484 ""
@@ -18,7 +18,7 @@
   "../tables/ablations.tex" 1797175759.74684 514 84bd21c62dbc52c1d5a8f2faf4791184 ""
   "../tables/main_results.tex" 1797175759.74399 252 7eced417eafabb9ffc9323bc240a0f77 ""
   "../tables/uncertainty.tex" 1797175759.74893 224 5fcd89ae27bfe0cbc92267b00ab3d489 ""
-  "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" 1797237690.04791 27968 15e3a5448cb64344e04817cd84b6eab8 ""
+  "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" 1797238313.46489 27968 15e3a5448cb64344e04817cd84b6eab8 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc" 1136849721 2971 def0b6c1f0b107b3b936def894055589 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -125,10 +125,10 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1789068431 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1774209607 3636776 dc5fa9b6b1453b9d196cd42edf876004 ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "main.aux" 1797237691.23751 10852 4aea0dd5c5937c3b90e913bd91e649c2 "pdflatex"
+  "main.aux" 1797238314.68212 10852 4aea0dd5c5937c3b90e913bd91e649c2 "pdflatex"
   "main.bbl" 1797237670.39511 7161 78041dc68643aea439d4399e506f8339 "bibtex main"
-  "main.out" 1797237691.23874 1936 0fd23b613a2dde84c10403d50fd5845e "pdflatex"
-  "main.tex" 1797237690.04791 27968 15e3a5448cb64344e04817cd84b6eab8 ""
+  "main.out" 1797238314.68346 1936 0fd23b613a2dde84c10403d50fd5845e "pdflatex"
+  "main.tex" 1797238313.46489 27968 15e3a5448cb64344e04817cd84b6eab8 ""
   "neurips_2020.sty" 1797104726.79202 11308 33fa6948195904410daa8773ea6feb42 ""
   (generated)
   "main.aux"
