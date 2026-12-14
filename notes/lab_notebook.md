@@ -514,3 +514,4 @@ Next: cluster setup, boundary weights, Scene Flow pipeline.
   - Disclosed OpenCV's SGM, the ported KITTI interpolation, and AI use.
 - Added scripts/demo.py. It runs SGM and LURN on two KITTI pairs in demo/, verified against predict.py.
 - Submitted the report and the code.
+- Created presentation in PowerPoint and submitted as PDF.
