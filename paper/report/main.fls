@@ -123,6 +123,8 @@ INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/graphics-cfg/graphics.cfg
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/graphics-def/pdftex.def
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/graphics-def/pdftex.def
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/graphics-def/pdftex.def
+INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/placeins/placeins.sty
+INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/placeins/placeins.sty
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT /usr/local/texlive/2026/texmf-dist/tex/latex/l3backend/l3backend-pdftex.def
 INPUT ./main.aux
@@ -210,10 +212,6 @@ INPUT ../tables/main_results.tex
 INPUT ../tables/main_results.tex
 INPUT ../tables/main_results.tex
 INPUT ../tables/main_results.tex
-INPUT ../figures/per_scene_d1.pdf
-INPUT ../figures/per_scene_d1.pdf
-INPUT ../figures/per_scene_d1.pdf
-INPUT ../figures/per_scene_d1.pdf
 INPUT ../figures/regions_and_outliers.pdf
 INPUT ../figures/regions_and_outliers.pdf
 INPUT ../figures/regions_and_outliers.pdf
@@ -235,10 +233,6 @@ INPUT ../tables/uncertainty.tex
 INPUT ../tables/uncertainty.tex
 INPUT ../tables/uncertainty.tex
 INPUT ../tables/uncertainty.tex
-INPUT ../figures/width_tradeoff.pdf
-INPUT ../figures/width_tradeoff.pdf
-INPUT ../figures/width_tradeoff.pdf
-INPUT ../figures/width_tradeoff.pdf
 INPUT ../tables/ablations.tex
 INPUT ../tables/ablations.tex
 INPUT ../tables/ablations.tex

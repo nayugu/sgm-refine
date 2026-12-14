@@ -14,6 +14,7 @@
 \usepackage{nicefrac}       % compact symbols for 1/2, etc.
 \usepackage{microtype}      % microtypography
 \usepackage{graphicx}       % figures
+\usepackage{placeins}       % \FloatBarrier
 
 \graphicspath{{../figures/}} % figures live in paper/figures/
 
@@ -336,22 +337,15 @@ Our experiments are designed to answer three questions:
 LURN substantially outperforms both raw and post-processed SGM on every metric, roughly halving
 their errors: it has 46\% fewer D1 outliers than post-processed SGM, and less than half its EPE
 (Table~\ref{tab:main}).
-Figure~\ref{fig:per_scene} shows that these improvements are consistent across all 43 scenes: LURN
-is better than raw SGM on every scene, on all three metrics.
+These improvements are consistent across all 43 scenes: LURN is better than raw SGM on every scene,
+on all three metrics.
 
 \begin{table}[t]
-  \caption{TODO}
+  \caption{Disparity accuracy on the KITTI validation split. Lower is better.}
   \label{tab:main}
   \centering
   \input{../tables/main_results}
 \end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{per_scene_d1.pdf}
-  \caption{Per-scene accuracy on the 43 KITTI validation scenes.}
-  \label{fig:per_scene}
-\end{figure}
 
 LURN fixes most of SGM's outliers (63\%), while breaking only a small
 fraction of SGM's correct pixels (1.9\%; Figs.~\ref{fig:errors} and~\ref{fig:regions}, right).
@@ -404,7 +398,7 @@ In practice, removing the 10\% least confident pixels by $b$ reduces D1 from 7.1
 \end{figure}
 
 \begin{table}[t]
-  \caption{TODO}
+  \caption{AUSE of LURN's predictions under each ranking. Lower is better.}
   \label{tab:uncertainty}
   \centering
   \input{../tables/uncertainty}
@@ -437,16 +431,9 @@ quadratically.
 Halving the width to 16 channels costs 1.4 points of D1, though the network still clearly beats
 post-processed SGM.
 Doubling it to 64 gains only about 0.5 points, while roughly quadrupling the parameters and
-computation (Fig.~\ref{fig:width}).
+computation.
 On a GPU, runtime grows less than computation (from 23 to 54\,ms added per image), likely because a
 small network underuses the GPU.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{width_tradeoff.pdf}
-  \caption{Effect of channel width (KITTI-only training).}
-  \label{fig:width}
-\end{figure}
 
 \paragraph{Boundary weighting.}
 As Table~\ref{tab:ablations} shows, boundary weighting gives a small but consistent gain at both crop
@@ -457,7 +444,7 @@ Sparse KITTI ground truth, which leaves many edges undetected, may also contribu
 weighting made no measurable difference on Scene Flow either, where ground truth is dense.
 
 \begin{table}[t]
-  \caption{TODO}
+  \caption{Ablations of the 32-channel model on the KITTI validation split. Lower is better.}
   \label{tab:ablations}
   \centering
   \input{../tables/ablations}
@@ -485,20 +472,30 @@ These results suggest that pretraining's benefit depends on the fine-tuning reci
 
 
 
-
-
-
+\FloatBarrier
 \section{Conclusion}
 \label{sec:conclusion}
-TODO: discussion, limitations, future work.
 
-NOTE: The figures citing is confusing. check vaswami on how they did theirs. 
+We present LURN, a refinement network that beats classical post-processing at both predicting
+disparity and identifying its own errors, at a small cost: on a GPU, LURN adds 6\% to SGM's runtime.
 
-More concretely, as Figure~\ref{fig:uncertainty} illustrates, $b$ captures the halos from SGM's
-edge fattening well.
-It also recognizes occlusions without occlusion labels: $b$ averages 9.2\,px on occluded pixels,
-against 0.8\,px elsewhere, and forms a consistent high-uncertainty wedge at the left border.
+LURN has several limitations.
+First, on a CPU alone, LURN is slower than SGM itself.
+Second, LURN fixes large errors but not fine detail: its uncertainty pinpoints error-prone regions
+but not individual parts within an object, and on Scene Flow, LURN halves EPE but barely moves D1,
+since the remaining errors cannot be resolved from SGM's output and the left image alone.
+Third, end-to-end networks, which match both images directly, remain far more accurate:
+RAFT-Stereo reaches 1.96\% D1 on KITTI's test set~\cite{lipson2021raftstereomultilevelrecurrentfield},
+and outperforms LURN even without training on KITTI.
+LURN's value instead lies in cheaply improving existing SGM pipelines, and in telling downstream
+systems which pixels to trust.
+Other limitations include one run per configuration, a validation split that doubles as the test
+set, and runtimes that compare SGM on a CPU with LURN on a GPU.
 
+Future work should improve LURN's fine detail, possibly by giving it access to the right image.
+Beyond stereo, LURN's formulation, refining a fast but flawed dense estimate from the image, is not
+specific to disparity; applying it to other dense estimation tasks, such as optical flow or depth
+completion, is a natural next step.
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 
