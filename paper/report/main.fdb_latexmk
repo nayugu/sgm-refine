@@ -1,23 +1,26 @@
 # Fdb version 4
-["bibtex main"] 1797198861.84696 "main.aux" "main.bbl" "main" 1797198863.1364 0
+["bibtex main"] 1797224804.04355 "main.aux" "main.bbl" "main" 1797224895.36557 0
   "./references.bib" 1797188438.92652 7354 7eb1b24d680c137bd7d88321f463ce2a ""
   "/usr/local/texlive/2026/texmf-dist/bibtex/bst/natbib/unsrtnat.bst" 1233624470 24550 a41a6405f4de768c43e871d9fbce2bc8 ""
-  "main.aux" 1797198862.75779 7383 b50a4b331ba6c9f48cf17d21fca4547c "pdflatex"
+  "main.aux" 1797224894.97849 9227 6fa4939a2066b9b864214472dfb46845 "pdflatex"
   (generated)
   "main.bbl"
   "main.blg"
   (rewritten before read)
-["pdflatex"] 1797198861.98314 "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" "main.pdf" "main" 1797198863.13658 0
+["pdflatex"] 1797224894.09186 "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" "main.pdf" "main" 1797224895.36577 0
   "../figures/boundary_weights.pdf" 1797175768.57648 589707 5f1205f798ce6903e8e6a38b30d48cfa ""
+  "../figures/calibration.pdf" 1797175767.95411 14558 2b6856d1ae87a9a454b074ad87daa098 ""
   "../figures/error_vs_uncertainty.pdf" 1797175761.87609 775371 3fc9bcdd91f023ac381ee8973a272484 ""
   "../figures/errors_grid.pdf" 1797175761.122 512329 38c2a11b39499523d14a6e5ec3435bbf ""
+  "../figures/per_scene_d1.pdf" 1797212046.67928 16111 83f52b676a9f62be38c41211179a7f4a ""
   "../figures/pipeline.pdf" 1797175839.38173 1712044 af7605994616612ee2f58cf0803bb134 ""
-  "../figures/regions_and_outliers.pdf" 1797175767.39638 78408 5b964c853bd1ec94e798a7302bdbe4dd ""
+  "../figures/regions_and_outliers.pdf" 1797219665.77436 90070 3adaba13481035bcf32be558dc2c11ec ""
   "../figures/sparsification.pdf" 1797175759.99245 23316 88ae23d296616a01c65bef7a5f482416 ""
+  "../figures/width_tradeoff.pdf" 1797199757.99052 21365 92c0095b7e9ccf3dd2dd77fa69883364 ""
   "../tables/ablations.tex" 1797175759.74684 514 84bd21c62dbc52c1d5a8f2faf4791184 ""
   "../tables/main_results.tex" 1797175759.74399 252 7eced417eafabb9ffc9323bc240a0f77 ""
   "../tables/uncertainty.tex" 1797175759.74893 224 5fcd89ae27bfe0cbc92267b00ab3d489 ""
-  "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" 1797198860.38983 14669 807f4aed0c4a27ce05d05e5b53b45f2f ""
+  "/Users/jellybean/Downloads/neu/_cs/cs5330/project/sgm-refine/paper/report/main.tex" 1797224893.79653 23416 5dfbff5aa03fdb167981661180b6f3c6 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/base/8r.enc" 1165713224 4850 80dc9bab7f31fb78a000ccfed0e27cab ""
   "/usr/local/texlive/2026/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc" 1136849721 2971 def0b6c1f0b107b3b936def894055589 ""
   "/usr/local/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1577235249 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -123,10 +126,10 @@
   "/usr/local/texlive/2026/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1789068431 5573038 b99aad5e4898a9034e953632f940512b ""
   "/usr/local/texlive/2026/texmf-var/web2c/pdftex/pdflatex.fmt" 1774209607 3636776 dc5fa9b6b1453b9d196cd42edf876004 ""
   "/usr/local/texlive/2026/texmf.cnf" 1774209515 577 648cd9f92f9c0eac486f4c71c85cfbbe ""
-  "main.aux" 1797198862.75779 7383 b50a4b331ba6c9f48cf17d21fca4547c "pdflatex"
-  "main.bbl" 1797198861.98036 3970 d127cab5c8e68c65f72141dbb9a44c75 "bibtex main"
-  "main.out" 1797198862.75902 3063 86df8cf25b602369ef2556af2cf892f3 "pdflatex"
-  "main.tex" 1797198860.38983 14669 807f4aed0c4a27ce05d05e5b53b45f2f ""
+  "main.aux" 1797224894.97849 9227 6fa4939a2066b9b864214472dfb46845 "pdflatex"
+  "main.bbl" 1797224804.18473 4014 346c0d4c435749e0c5ace894cbd3edf8 "bibtex main"
+  "main.out" 1797224894.97951 2654 21456d5e8c5d7a0031d43f6d3bc8a65a "pdflatex"
+  "main.tex" 1797224893.79653 23416 5dfbff5aa03fdb167981661180b6f3c6 ""
   "neurips_2020.sty" 1797104726.79202 11308 33fa6948195904410daa8773ea6feb42 ""
   (generated)
   "main.aux"

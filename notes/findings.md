@@ -32,7 +32,7 @@
 
 ## Organized findings
 
-## Disparity accuracy: Does LURN beat SGM, and where?
+### Disparity accuracy: Does LURN beat SGM, and where?
 
 - Overarching:
   - LURN substantially outperforms both raw and post-processed SGM on every metric.
@@ -42,7 +42,7 @@
 - LURN improves most in SGM's holes and on ordinary pixels.
 - Occluded pixels see a large improvement but remain by far the hardest region: their match is invisible in the right image, so their disparity can only be inferred from context, a form of aleatoric uncertainty.
 
-## Uncertainty b: How well does b predict error?
+### Uncertainty b: How well does b predict error?
 
 - b is directly interpretable: it's in pixels, and estimates the expected error, rather than an abstract confidence score. Refer to figure. (This is not something interesting but important to note up front.)
 - Overarching:
@@ -56,7 +56,7 @@
   - b is overconfident on fine structures and car bodies: these regions show errors but uniformly low b.
   - Example: on car bodies, LURN also breaks some pixels SGM got right; likely cause: reflective paint.
 
-## Which design choices matter? (Order matches Methods: model, loss, training.)
+### Which design choices matter? (Order matches Methods: model, loss, training.)
 
 - Overarching: every choice helps, but modestly; pretraining helps only with the right fine-tuning recipe.
 - Channel width and cost

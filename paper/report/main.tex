@@ -98,7 +98,7 @@ Given a rectified stereo pair, our primary goal is to estimate a disparity map i
   \label{fig:architecture}
 \end{figure}
 
-We follow this overall structure but replace the original post-processing techniques with a lightweight deep network, LURN (Figure~\ref{fig:architecture}).
+We follow this overall structure but replace the original post-processing techniques with a lightweight deep network, LURN (Fig.~\ref{fig:architecture}).
 To be precise, given the rectified stereo pair, SGM outputs a semi-dense disparity map $d_{\text{sgm}}$ and a validity mask $m_{\text{sgm}}$ marking valid predictions. The input to LURN is a five-channel concatenation of the RGB channels of the left image $I$ (but not the right image), $d_{\text{sgm}}$ (holes set to 0), and $m_{\text{sgm}}$. We normalize all inputs to $[0, 1]$ by dividing $I$ by 255, dividing $d_{\text{sgm}}$ by the maximum disparity SGM can output (128), and encoding $m_{\text{sgm}}$ as 0 or 1. LURN then outputs two maps. The first is $\Delta$, a per-pixel correction that gives the final disparity map
 \begin{equation}
   \hat{d} = d_{\text{sgm}} + \Delta .
@@ -198,8 +198,11 @@ in both.
 
 In both stages, we train on random $320 \times 640$ crops with a batch size of 8, and run on full
 images at test time.
-We use the Adam optimizer~\cite{kingma2017adammethodstochasticoptimization} with default hyperparameters and a learning rate of
-$10^{-3}$, decayed to zero over each stage with a cosine annealing schedule~\cite{loshchilov2017sgdr}.
+We use the Adam optimizer~\cite{kingma2017adammethodstochasticoptimization} with default
+hyperparameters and a learning rate of $10^{-3}$, decayed to zero over each stage with a cosine
+annealing schedule~\cite{loshchilov2017sgdr}.
+In a KITTI-only comparison, cosine annealing reduced the late-training fluctuations of a constant
+learning rate and improved final D1 by 1.3 points.
 Each stage runs for 20,000 iterations, and fine-tuning starts from the pretrained weights.
 We use boundary weighting ($w_b = 2$) in both stages.
 Pretraining took 4.24 hours on an NVIDIA V100 (32\,GB), and fine-tuning 1.52 hours on an NVIDIA
@@ -218,7 +221,7 @@ estimating disparity from scratch, and a small network can suffice.
 
 SGM's remaining errors fall into three kinds. First, SGM makes predictable mistakes on reflective
 surfaces and in textureless regions. These errors form coherent blobs bounded by textured edges
-(e.g., rails, lane markings; Figure~\ref{fig:errors}), likely because the smoothness term dominates
+(e.g., rails, lane markings; Fig.~\ref{fig:errors}), likely because the smoothness term dominates
 where the matching cost is uninformative. These regions are often recognizable in the image itself,
 which is why LURN sees the left image, and fixing a large blob requires context, which the dilated
 blocks provide. Second, SGM errs at depth discontinuities (edge fattening). We target these through
@@ -230,6 +233,14 @@ occluded in the right camera's view. Some of these pixels cannot be fixed, only 
 motivates the uncertainty.
 
 The locality of the above mistakes makes a convolutional neural network a natural choice.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{errors_grid.pdf}
+  \caption{Per-pixel errors on two KITTI validation scenes. Black: no ground truth.}
+  \label{fig:errors}
+\end{figure}
+
 Finally, pretraining on Scene Flow provides dense ground truth, supervising the fine detail and
 edges that KITTI's sparse ground truth rarely covers.
 
@@ -268,14 +279,65 @@ As a side benefit, LURN is simple and flexible. The zero-initialized head makes 
 SGM's estimate, and at test time, LURN applies to images of any size out of the box, without
 cropping, downsampling, or upsampling.
 
+
+
+
+
 \section{Experiments}
 \label{sec:experiments}
 
 \subsection{Testbed and questions}
-TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
+\label{sec:testbed}
 
-\subsection{Does refinement beat classical SGM?}
+\paragraph{Dataset and metrics.}
+We evaluate on the 43-scene KITTI 2015 validation split (Section~\ref{sec:training}) for all
+reported numbers, using final training checkpoints.
+Unless stated otherwise, LURN refers to the 32-channel model, pretrained and fine-tuned at
+$320 \times 640$ with boundary weighting. Each configuration is trained once.
+We measure disparity accuracy with three metrics, computed over all pixels with ground truth, with
+counts pooled across scenes: D1, the fraction of pixels whose error exceeds both 3\,px and 5\% of
+the true disparity; bad-3, the fraction whose error exceeds 3\,px; and EPE, the mean absolute error
+in pixels.
+SGM's holes are filled with KITTI's background interpolation, such that it produces a prediction for
+all pixels with ground truth; we report its density, the fraction of ground-truth pixels it covers
+before filling, separately.
+Where they help explain KITTI results, we also report results on our Scene Flow validation split
+(Section~\ref{sec:training}).
+
+We measure uncertainty using sparsification curves: we remove pixels in order of decreasing
+uncertainty and track the error of those remaining.
+We summarize each curve by its area (AUC), and by its gap to the oracle, which removes pixels in
+order of their true error (AUSE).
+Curves are computed for LURN's predictions, pooled over all ground-truth pixels of the KITTI
+validation split, at removal fractions from 0 to 98\%.
+
+\paragraph{Baselines.}
+We compare disparity accuracy against raw and post-processed SGM, using OpenCV's SGBM.
+Raw SGM uses a block size of 5, 128 disparities, and penalties $P_1 = 600$ and $P_2 = 2400$;
+it is also LURN's input.
+Post-processed SGM adds the left-right check with a maximum allowed disagreement of 1\,px,
+a uniqueness ratio of 10, and speckle filtering (window 100, range 2), and is otherwise identical.
+For uncertainty, we compare $b$ with SGM's left-right disagreement,
+$|d_L(x) - d_R(x - d_L(x))|$, used as a continuous score.
+
+\paragraph{Hardware.}
+We time all methods on one machine (Intel Xeon Gold 6132, 4 cores; NVIDIA V100), running SGM on the
+CPU and LURN on the GPU, and report medians over the validation scenes, excluding warm-up runs.
+
+\paragraph{Questions.}
+Our experiments are designed to answer three questions:
+(1)~Does LURN beat SGM, and where? (2)~How well does $b$ predict error?
+(3)~Which design choices matter?
+
+
+\subsection{Does LURN beat SGM, and where?}
 \label{sec:q1}
+
+LURN substantially outperforms both raw and post-processed SGM on every metric, roughly halving
+their errors: it has 46\% fewer D1 outliers than post-processed SGM, and less than half its EPE
+(Table~\ref{tab:main}).
+Figure~\ref{fig:per_scene} shows that these improvements are consistent across all 43 scenes: LURN
+is better than raw SGM on every scene, on all three metrics.
 
 \begin{table}[t]
   \caption{TODO}
@@ -286,25 +348,58 @@ TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{errors_grid.pdf}
-  \caption{TODO}
-  \label{fig:errors}
+  \includegraphics[width=\linewidth]{per_scene_d1.pdf}
+  \caption{Per-scene accuracy on the 43 KITTI validation scenes.}
+  \label{fig:per_scene}
 \end{figure}
+
+LURN fixes most of SGM's outliers (63\%), while breaking only a small
+fraction of SGM's correct pixels (1.9\%; Figs.~\ref{fig:errors} and~\ref{fig:regions}, right).
+In contrast, classical post-processing mostly removes bad pixels rather than fixing them: it
+improves D1 by only 1.5 points, while discarding about 14\% of the ground-truth pixels raw SGM
+covers, which must then be filled in.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{regions_and_outliers.pdf}
-  \caption{TODO}
+  \caption{Where LURN improves on raw SGM, by region (left) and per pixel (right).}
   \label{fig:regions}
 \end{figure}
 
-\subsection{Does the uncertainty identify errors?}
+Specifically, LURN improves most in SGM's holes and on ordinary pixels, reducing their D1 by 57\%
+and 54\% respectively (Fig.~\ref{fig:regions}, left).
+Occluded pixels see a large improvement but remain by far the hardest region, with a 33\% reduction,
+and two-thirds still outliers: their match is invisible in the right image, so their disparity can
+only be inferred from context, a form of aleatoric uncertainty \cite{kendall2017uncertaintiesneedbayesiandeep}.
+
+
+
+\subsection{How well does $b$ predict error?}
 \label{sec:q2}
+
+LURN's uncertainty $b$ estimates the expected pixel error rather than an abstract confidence score,
+which makes it directly interpretable (Fig.~\ref{fig:uncertainty}). 
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{sparsification.pdf}
-  \caption{TODO}
+  \includegraphics[width=\linewidth]{error_vs_uncertainty.pdf}
+  \caption{LURN's error, averaged over a $9 \times 9$ window, against its predicted uncertainty $b$.}
+  \label{fig:uncertainty}
+\end{figure}
+
+Figure~\ref{fig:sparsification} shows that $b$ identifies the mistakes in $\hat{d}$ well, and that the
+full LURN pipeline beats SGM plus its left-right check at every removal fraction.
+Ranked by $b$, LURN's errors fall much faster than when ranked by the left-right check, and come
+much closer to the oracle.
+AUSE drops from 0.52 to 0.22\,px for EPE, and from 2.65 to 0.40 percentage points for D1
+(Table~\ref{tab:uncertainty}).
+In practice, removing the 10\% least confident pixels by $b$ reduces D1 from 7.1\% to about 2\%.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[height=0.3\linewidth]{sparsification.pdf}\hfill
+  \includegraphics[height=0.3\linewidth]{calibration.pdf}
+  \caption{Left: sparsification curves on KITTI; all solid curves rank LURN's predictions. Right: calibration of $b$, in 20 equal-count bins.}
   \label{fig:sparsification}
 \end{figure}
 
@@ -315,16 +410,51 @@ TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
   \input{../tables/uncertainty}
 \end{table}
 
+More concretely, as Figure~\ref{fig:uncertainty} illustrates, $b$ captures the halos from SGM's
+edge fattening well.
+It also recognizes occlusions without occlusion labels: $b$ averages 9.2\,px on occluded pixels,
+against 0.8\,px elsewhere, and forms a consistent high-uncertainty wedge at the left border.
+
+However, $b$'s EPE sparsification curve flattens, plateauing around 0.4\,px, while the oracle keeps
+falling (Fig.~\ref{fig:sparsification}).
+This matches a plateau in the calibration plot (Fig.~\ref{fig:sparsification}, right): below
+$b \approx 0.3$\,px, the actual error stops decreasing and stays near 0.4\,px.
+In Figure~\ref{fig:uncertainty}, $b$ forms a bright outline around a uniformly low interior on
+compact objects such as cars and tree trunks, even where the interior's error is high.
+Across large surfaces such as the road, however, it tracks the error well.
+
+
+
+\subsection{Which design choices matter?}
+\label{sec:q3}
+
+We observe channel width, boundary weighting, crop size, and pretraining all improve accuracy, but modestly;
+pretraining helps only with the right fine-tuning recipe and crop size.
+
+\paragraph{Channel width.}
+Increasing the channel width has diminishing returns on accuracy, while its computational cost grows
+quadratically.
+Halving the width to 16 channels costs 1.4 points of D1, though the network still clearly beats
+post-processed SGM.
+Doubling it to 64 gains only about 0.5 points, while roughly quadrupling the parameters and
+computation (Fig.~\ref{fig:width}).
+On a GPU, runtime grows less than computation (from 23 to 54\,ms added per image), likely because a
+small network underuses the GPU.
+
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{error_vs_uncertainty.pdf}
-  \caption{TODO}
-  \label{fig:uncertainty}
+  \includegraphics[width=\linewidth]{width_tradeoff.pdf}
+  \caption{Effect of channel width (KITTI-only training).}
+  \label{fig:width}
 \end{figure}
 
-\subsection{What does each design choice contribute?}
-\label{sec:q3}
-- Cropping
+\paragraph{Boundary weighting.}
+As Table~\ref{tab:ablations} shows, boundary weighting gives a small but consistent gain at both crop
+sizes (0.2--0.35 points of D1), though each configuration was trained once.
+We hypothesize that its effect is small because SGM's largest errors (occlusions, textureless regions)
+are not at depth edges, and so receive no extra weight (Fig.~\ref{fig:boundary_weights}).
+Sparse KITTI ground truth, which leaves many edges undetected, may also contribute, but boundary
+weighting made no measurable difference on Scene Flow either, where ground truth is dense.
 
 \begin{table}[t]
   \caption{TODO}
@@ -333,15 +463,41 @@ TODO: datasets, splits, metrics, baselines, hardware; the list of questions.
   \input{../tables/ablations}
 \end{table}
 
-\subsection{How do accuracy and cost scale with width?}
-\label{sec:q4}
-TODO (width figure and efficiency table, once the results land).
+\paragraph{Crop size.}
+Table~\ref{tab:ablations} supports the importance of context: larger training crops help
+consistently, in every matching pair, by 0.5--0.8 points of D1 on KITTI.
+They help much more on Scene Flow (35.8\% vs.\ 38.2\% D1 after pretraining), consistent with dense
+ground truth rewarding context: a larger share of each crop's pixels sees its full receptive field
+(about 29\% vs.\ 16\%).
+
+\paragraph{Pretraining and fine-tuning.}
+Zero-shot transfer from Scene Flow is worse than SGM itself (32--48\% D1, against about 16\% for SGM
+in the same evaluation).
+Moreover, a standard low-learning-rate fine-tune ($2 \times 10^{-4}$, 10k iterations) made
+pretraining look harmful: it plateaued at about 9.5\% D1, worse than the 8.1\% of training from
+scratch.
+Fine-tuning with the same learning rate and length as training from scratch ($10^{-3}$, 20k
+iterations) corrected this.
+Even then, pretraining improved accuracy at $320 \times 640$ (by 0.36 points) but not at
+$256 \times 512$, matching the much better pretraining at the larger crop.
+These results suggest that pretraining's benefit depends on the fine-tuning recipe and crop size.
+
+
+
+
 
 
 
 \section{Conclusion}
 \label{sec:conclusion}
 TODO: discussion, limitations, future work.
+
+NOTE: The figures citing is confusing. check vaswami on how they did theirs. 
+
+More concretely, as Figure~\ref{fig:uncertainty} illustrates, $b$ captures the halos from SGM's
+edge fattening well.
+It also recognizes occlusions without occlusion labels: $b$ averages 9.2\,px on occluded pixels,
+against 0.8\,px elsewhere, and forms a consistent high-uncertainty wedge at the left border.
 
 \bibliographystyle{unsrtnat}
 \bibliography{references}

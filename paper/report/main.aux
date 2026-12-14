@@ -42,46 +42,58 @@
 \newlabel{sec:intuition}{{3.5}{4}{Intuition: why LURN improves on SGM}{subsection.3.5}{}}
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {3.5.1}Accurate dense disparity maps}{4}{subsubsection.3.5.1}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {3.5.2}Low computational cost}{4}{subsubsection.3.5.2}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.5.3}Uncertainty awareness}{4}{subsubsection.3.5.3}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces TODO}}{5}{table.1}\protected@file@percent }
-\newlabel{tab:main}{{1}{5}{TODO}{table.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces TODO}}{5}{figure.3}\protected@file@percent }
-\newlabel{fig:errors}{{3}{5}{TODO}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Per-pixel errors on two KITTI validation scenes. Black: no ground truth.}}{5}{figure.3}\protected@file@percent }
+\newlabel{fig:errors}{{3}{5}{Per-pixel errors on two KITTI validation scenes. Black: no ground truth}{figure.3}{}}
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {3.5.3}Uncertainty awareness}{5}{subsubsection.3.5.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsubsection}{\numberline {3.5.4}Side benefits}{5}{subsubsection.3.5.4}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {4}Experiments}{5}{section.4}\protected@file@percent }
 \newlabel{sec:experiments}{{4}{5}{Experiments}{section.4}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Testbed and questions}{5}{subsection.4.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Does refinement beat classical SGM?}{5}{subsection.4.2}\protected@file@percent }
-\newlabel{sec:q1}{{4.2}{5}{Does refinement beat classical SGM?}{subsection.4.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Does the uncertainty identify errors?}{5}{subsection.4.3}\protected@file@percent }
-\newlabel{sec:q2}{{4.3}{5}{Does the uncertainty identify errors?}{subsection.4.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}What does each design choice contribute?}{5}{subsection.4.4}\protected@file@percent }
-\newlabel{sec:q3}{{4.4}{5}{What does each design choice contribute?}{subsection.4.4}{}}
+\newlabel{sec:testbed}{{4.1}{5}{Testbed and questions}{subsection.4.1}{}}
+\@writefile{toc}{\contentsline {paragraph}{Dataset and metrics.}{5}{section*.6}\protected@file@percent }
+\citation{kendall2017uncertaintiesneedbayesiandeep}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces TODO}}{6}{table.1}\protected@file@percent }
+\newlabel{tab:main}{{1}{6}{TODO}{table.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Per-scene accuracy on the 43 KITTI validation scenes.}}{6}{figure.4}\protected@file@percent }
+\newlabel{fig:per_scene}{{4}{6}{Per-scene accuracy on the 43 KITTI validation scenes}{figure.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Baselines.}{6}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Hardware.}{6}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Questions.}{6}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Does LURN beat SGM, and where?}{6}{subsection.4.2}\protected@file@percent }
+\newlabel{sec:q1}{{4.2}{6}{Does LURN beat SGM, and where?}{subsection.4.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Where LURN improves on raw SGM, by region (left) and per pixel (right).}}{7}{figure.5}\protected@file@percent }
+\newlabel{fig:regions}{{5}{7}{Where LURN improves on raw SGM, by region (left) and per pixel (right)}{figure.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces LURN's error, averaged over a $9 \times 9$ window, against its predicted uncertainty $b$.}}{7}{figure.6}\protected@file@percent }
+\newlabel{fig:uncertainty}{{6}{7}{LURN's error, averaged over a $9 \times 9$ window, against its predicted uncertainty $b$}{figure.6}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}How well does $b$ predict error?}{7}{subsection.4.3}\protected@file@percent }
+\newlabel{sec:q2}{{4.3}{7}{How well does $b$ predict error?}{subsection.4.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Left: sparsification curves on KITTI; all solid curves rank LURN's predictions. Right: calibration of $b$, in 20 equal-count bins.}}{8}{figure.7}\protected@file@percent }
+\newlabel{fig:sparsification}{{7}{8}{Left: sparsification curves on KITTI; all solid curves rank LURN's predictions. Right: calibration of $b$, in 20 equal-count bins}{figure.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces TODO}}{8}{table.2}\protected@file@percent }
+\newlabel{tab:uncertainty}{{2}{8}{TODO}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.4}Which design choices matter?}{8}{subsection.4.4}\protected@file@percent }
+\newlabel{sec:q3}{{4.4}{8}{Which design choices matter?}{subsection.4.4}{}}
+\@writefile{toc}{\contentsline {paragraph}{Channel width.}{8}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Boundary weighting.}{8}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Crop size.}{8}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Pretraining and fine-tuning.}{8}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Conclusion}{8}{section.5}\protected@file@percent }
+\newlabel{sec:conclusion}{{5}{8}{Conclusion}{section.5}{}}
 \bibstyle{unsrtnat}
 \bibdata{references}
 \bibcite{scharstein2002taxonomy}{{1}{2002}{{Scharstein and Szeliski}}{{}}}
 \bibcite{hirschmuller2008sgm}{{2}{2008}{{Hirschm{\"u}ller}}{{}}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces TODO}}{6}{figure.4}\protected@file@percent }
-\newlabel{fig:regions}{{4}{6}{TODO}{figure.4}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces TODO}}{6}{figure.5}\protected@file@percent }
-\newlabel{fig:sparsification}{{5}{6}{TODO}{figure.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.5}How do accuracy and cost scale with width?}{6}{subsection.4.5}\protected@file@percent }
-\newlabel{sec:q4}{{4.5}{6}{How do accuracy and cost scale with width?}{subsection.4.5}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {5}Conclusion}{6}{section.5}\protected@file@percent }
-\newlabel{sec:conclusion}{{5}{6}{Conclusion}{section.5}{}}
 \bibcite{Mayer_2016_CVPR}{{3}{2016}{{Mayer et~al.}}{{Mayer, Ilg, Hausser, Fischer, Cremers, Dosovitskiy, and Brox}}}
 \bibcite{Menze2015CVPR}{{4}{2015}{{Menze and Geiger}}{{}}}
 \bibcite{kingma2017adammethodstochasticoptimization}{{5}{2017}{{Kingma and Ba}}{{}}}
 \bibcite{loshchilov2017sgdr}{{6}{2017}{{Loshchilov and Hutter}}{{}}}
 \bibcite{kendall2017endtoendlearninggeometrycontext}{{7}{2017}{{Kendall et~al.}}{{Kendall, Martirosyan, Dasgupta, Henry, Kennedy, Bachrach, and Bry}}}
 \bibcite{lipson2021raftstereomultilevelrecurrentfield}{{8}{2021}{{Lipson et~al.}}{{Lipson, Teed, and Deng}}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Effect of channel width (KITTI-only training).}}{9}{figure.8}\protected@file@percent }
+\newlabel{fig:width}{{8}{9}{Effect of channel width (KITTI-only training)}{figure.8}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces TODO}}{9}{table.3}\protected@file@percent }
+\newlabel{tab:ablations}{{3}{9}{TODO}{table.3}{}}
 \bibcite{kendall2017uncertaintiesneedbayesiandeep}{{9}{2017}{{Kendall and Gal}}{{}}}
 \bibcite{pmlr-v48-gal16}{{10}{2016}{{Gal and Ghahramani}}{{}}}
 \bibcite{lakshminarayanan2017simplescalablepredictiveuncertainty}{{11}{2017}{{Lakshminarayanan et~al.}}{{Lakshminarayanan, Pritzel, and Blundell}}}
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces TODO}}{7}{table.2}\protected@file@percent }
-\newlabel{tab:uncertainty}{{2}{7}{TODO}{table.2}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces TODO}}{7}{figure.6}\protected@file@percent }
-\newlabel{fig:uncertainty}{{6}{7}{TODO}{figure.6}{}}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces TODO}}{8}{table.3}\protected@file@percent }
-\newlabel{tab:ablations}{{3}{8}{TODO}{table.3}{}}
-\gdef \@abspage@last{8}
+\gdef \@abspage@last{10}
