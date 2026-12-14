@@ -31,58 +31,78 @@
 \maketitle
 
 \begin{abstract}
-  THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
+  Stereo depth estimation faces a gap between classical methods, which are cheap but unaware of
+  their errors, and deep networks, which are accurate but heavy.
+  We propose LURN, a lightweight network that refines the output of Semi-Global Matching (SGM) in a
+  single forward pass, predicting both a disparity correction and a per-pixel uncertainty.
+  On KITTI 2015, LURN has 46\% fewer outliers than SGM with classical post-processing, at only 6\%
+  extra runtime on a GPU, and its uncertainty identifies errors far better than SGM's left-right
+  check. We also find that training context is critical: larger crops help consistently, and synthetic pretraining helps only with large crops.
 \end{abstract}
+
 
 \section{Introduction}
 \label{sec:intro}
 
-Lightweight Uncertainty-aware Refinement Network (LURN).
- 
-TODO: problem, motivation, contributions.
+Stereo depth estimation underpins robotics and autonomous vehicles, which often impose computational
+constraints.
+Therefore, though deep approaches are highly
+accurate~\citep{kendall2017endtoendlearninggeometrycontext,lipson2021raftstereomultilevelrecurrentfield},
+classical methods remain popular in practice~\citep{hernandez2016embedded}.
+Semi-Global Matching (SGM)~\citep{hirschmuller2008sgm} is a landmark classical method: it is fast,
+but its hand-designed nature leaves predictable faults in textureless regions, occlusions, and at
+object boundaries.
+End-to-end approaches replace the pipeline entirely, at a much higher
+cost~\citep{kendall2017endtoendlearninggeometrycontext,lipson2021raftstereomultilevelrecurrentfield},
+instead of building on SGM's mostly correct predictions.
+Yet, classical or deep, most methods offer no real measure of confidence, and undetected errors can
+be dangerous in safety-critical settings~\citep{kendall2017uncertaintiesneedbayesiandeep}.
 
-TODO: open-source disclosure (required at the end of the introduction).
+We propose the Lightweight Uncertainty-aware Refinement Network (LURN), a small network that corrects
+SGM's output and predicts a per-pixel uncertainty in one forward pass, as a drop-in addition to SGM
+pipelines.
+On KITTI 2015~\citep{Menze2015CVPR}, LURN has 46\% fewer outliers than post-processed SGM, and its
+uncertainty identifies errors far better than the left-right check, while adding only 6\% to SGM's
+runtime on a GPU.
 
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
+\paragraph{Open-source code and disclosure.}
+We use OpenCV's implementation of SGM~\citep{bradski2000opencv} and port the KITTI development kit's
+background interpolation~\citep{Menze2015CVPR} for evaluation; all other code is our own, built on
+PyTorch~\citep{paszke2019pytorch}.
+We used an AI assistant (Claude) for parts of the code (evaluation, plotting, and job scripts, and
+unit tests), as a collaborator in designing the evaluation and interpreting results, and as an
+editor.
+The author verified all results and made all design decisions and final claims.
 
 \section{Related work}
 \label{sec:related}
 
-THIS IS FILLER
+LURN sits at the intersection of three lines of work: improving SGM, refining disparity maps, and
+estimating their confidence.
 
-THIS IS FILLER
+\paragraph{Improving SGM.}
+Since SGM's faults stem from its hand-designed components, one approach is to learn them instead:
+MC-CNN~\citep{zbontar2016mccnn} learns its matching cost, and SGM-Net~\citep{seki2017sgmnet} its
+smoothness penalties.
+Both require changing SGM; LURN instead leaves SGM untouched, and refines its output.
 
-THIS IS FILLER
+\paragraph{Refining disparity.}
+Learned refinement networks correct an existing disparity map using the image, as LURN does.
+LURN's closest architectural precedent, StereoNet's refinement module~\citep{khamis2018stereonet},
+also predicts a residual from a disparity map and the color image with 32-channel dilated residual
+blocks, but refines StereoNet's own output, without uncertainty.
+Detect-Replace-Refine~\citep{gidaris2016detectreplacerefinedeep} shows that residual correction suits
+small errors, and replaces large ones using a learned error map; LURN keeps residual correction alone,
+for simplicity, and outputs its error estimate as an uncertainty in pixels instead.
 
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
-
-THIS IS FILLER
+\paragraph{Estimating confidence.}
+Rather than correcting errors, confidence measures flag them, so that downstream systems can ignore
+unreliable pixels.
+CCNN~\citep{Poggi2016LearningFS} shows that a disparity map's errors can be detected from the map
+alone, outperforming hand-designed measures such as the left-right check, but does not correct them.
+We follow \citet{kendall2017uncertaintiesneedbayesiandeep}, predicting the scale of the error
+distribution, which yields an uncertainty in pixels, and evaluate it with sparsification
+curves~\citep{ilg2018uncertainty}.
 
 
 \section{Methods}
@@ -111,11 +131,8 @@ Sections~\ref{sec:architecture}--\ref{sec:training} give the details of the mode
 \subsection{Architecture}
 \label{sec:architecture}
 
-LURN is composed of a stem, a stack of $N = 11$ dilated residual blocks, and an output head.
+LURN is composed of a $3 \times 3$ convolutional stem, a stack of $N = 11$ dilated residual blocks, and an output head.
 The default configuration, $C = 32$, contains 104,546 parameters.
-
-\paragraph{Stem.}
-The stem is a $3 \times 3$ convolutional layer that accepts 5 channels and outputs $C$ channels.
 
 \paragraph{Dilated residual blocks.}
 Each residual block is a pre-activation block consisting of batch normalization, ReLU, and a
@@ -215,7 +232,7 @@ Since different GPUs were used for training, training times are not directly com
 
 In this subsection, we motivate our design with three desiderata.
 
-\subsubsection{Accurate dense disparity maps}
+\paragraph{Accurate dense disparity maps.}
 SGM has already solved the matching for most pixels: on our KITTI validation split, about 85\% of
 ground-truth pixels are within the D1 threshold. Correcting its output is therefore much easier than
 estimating disparity from scratch, and a small network can suffice.
@@ -237,7 +254,7 @@ The locality of the above mistakes makes a convolutional neural network a natura
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\linewidth]{errors_grid.pdf}
+  \includegraphics[width=0.85\linewidth]{errors_grid.pdf}
   \caption{Per-pixel errors on two KITTI validation scenes. Black: no ground truth.}
   \label{fig:errors}
 \end{figure}
@@ -245,7 +262,7 @@ The locality of the above mistakes makes a convolutional neural network a natura
 Finally, pretraining on Scene Flow provides dense ground truth, supervising the fine detail and
 edges that KITTI's sparse ground truth rarely covers.
 
-\subsubsection{Low computational cost}
+\paragraph{Low computational cost.}
 LURN performs no matching, so it needs no cost volume, which is where most of the computation in
 end-to-end stereo networks goes~\cite{kendall2017endtoendlearninggeometrycontext}.
 With $C = 32$, it has about 105k parameters, and it produces its output in a single forward pass,
@@ -265,7 +282,7 @@ dropout~\cite{kendall2017uncertaintiesneedbayesiandeep,pmlr-v48-gal16}, which ru
 passes per image, and ensemble methods~\cite{lakshminarayanan2017simplescalablepredictiveuncertainty},
 which require training multiple models.
 
-\subsubsection{Uncertainty awareness}
+\paragraph{Uncertainty awareness.}
 As motivated in Section~\ref{sec:intro}, downstream systems need to know which pixels to trust.
 Since the disparity map and uncertainty are predicted from the same features, the two are naturally
 coupled. The NLL also lets the network attenuate the loss on pixels it cannot fix, so that they do
@@ -275,10 +292,6 @@ Finally, the uncertainty makes the output interpretable: $b$ is in pixels and es
 absolute error, so a user can read each pixel's reliability directly, rather than as an abstract
 confidence score.
 
-\subsubsection{Side benefits}
-As a side benefit, LURN is simple and flexible. The zero-initialized head makes training start from
-SGM's estimate, and at test time, LURN applies to images of any size out of the box, without
-cropping, downsampling, or upsampling.
 
 
 
@@ -373,6 +386,8 @@ only be inferred from context, a form of aleatoric uncertainty \cite{kendall2017
 
 LURN's uncertainty $b$ estimates the expected pixel error rather than an abstract confidence score,
 which makes it directly interpretable (Fig.~\ref{fig:uncertainty}). 
+On average, it tracks the actual error closely, though it is consistently somewhat overconfident
+(Fig.~\ref{fig:sparsification}, right).
 
 \begin{figure}[t]
   \centering
@@ -422,11 +437,11 @@ Across large surfaces such as the road, however, it tracks the error well.
 \subsection{Which design choices matter?}
 \label{sec:q3}
 
-We observe channel width, boundary weighting, crop size, and pretraining all improve accuracy, but modestly;
+We observe that channel width, boundary weighting, crop size, and pretraining all improve accuracy, but modestly;
 pretraining helps only with the right fine-tuning recipe and crop size.
 
 \paragraph{Channel width.}
-Increasing the channel width has diminishing returns on accuracy, while its computational cost grows
+For KITTI-only training at $320 \times 640$, increasing the channel width has diminishing returns on accuracy, while its computational cost grows
 quadratically.
 Halving the width to 16 channels costs 1.4 points of D1, though the network still clearly beats
 post-processed SGM.
@@ -459,7 +474,7 @@ ground truth rewarding context: a larger share of each crop's pixels sees its fu
 
 \paragraph{Pretraining and fine-tuning.}
 Zero-shot transfer from Scene Flow is worse than SGM itself (32--48\% D1, against about 16\% for SGM
-in the same evaluation).
+in the same evaluation, with holes unfilled).
 Moreover, a standard low-learning-rate fine-tune ($2 \times 10^{-4}$, 10k iterations) made
 pretraining look harmful: it plateaued at about 9.5\% D1, worse than the 8.1\% of training from
 scratch.
