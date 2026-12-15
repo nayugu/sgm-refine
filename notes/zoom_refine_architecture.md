@@ -35,15 +35,18 @@ with a frozen foundation model**, to show generality and compare with 2K Retrofi
 ## Pipeline
 
 ```
-d, b, boxes, features ← Scout(left, right)    # or Scout(image) for monocular depth
+depth, uncertainty, boxes, features = Scout(left, right)
 
 repeat:
-    keep boxes with b > τ (at most K)
-    if none: stop
-    crops ← RoIAlign(inputs, d, features), each 32×32
-    Δ, b  ← ViT(crops), with attention across boxes
-    paste Δ, b back into d, b
+    keep the boxes whose uncertainty is above the target τ, at most K
+    if no boxes remain: stop
+    crop each box from left, warped right, depth, and features; resize to 32×32
+    correction, uncertainty = ViT(all crops in one batch, boxes attending to each other)
+    add the correction to depth inside each box, and update uncertainty there
+    find new boxes from the updated uncertainty
 ```
+
+For monocular depth, the scout takes a single image and there is no warped right image.
 
 ## Components
 
