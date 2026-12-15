@@ -2,6 +2,11 @@
 
 Architecture notes, December 2026. Follow-up to LURN.
 
+Tentative title: **Pay for Errors, Not Pixels: High-Resolution Depth Refinement at Sublinear Cost**
+
+Core premise: match computation to the scale of each error, so cost follows the errors rather
+than the image size.
+
 ## Summary
 
 Strong depth models run at low resolution; at 2K–4K their outputs are wrong mostly in thin
@@ -154,6 +159,9 @@ artifacts; fraction of matches inside their box (stereo).
   (2025), PRO (ICCV 2025): refine every tile.
 - **Refining uncertain regions only, other tasks:** PointRend (CVPR 2020), background matting
   (CVPR 2021), Mask Transfiner (CVPR 2022).
+- **Confidence-adaptive computation for dense prediction:** Confidence Adaptive Anytime
+  Pixel-Level Recognition (Liu, Darrell, Shelhamer, 2021). To read: likely per-pixel early
+  stopping, O(N).
 - **Zooming regions to a fixed size:** HAZN (ECCV 2016), Mask R-CNN (ICCV 2017), UI-Zoomer
   (2026).
 - **Uncertainty-adaptive search in stereo:** CFNet (CVPR 2021), UCS-Net (CVPR 2020),
