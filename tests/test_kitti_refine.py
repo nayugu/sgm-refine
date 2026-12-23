@@ -1,10 +1,13 @@
+from pathlib import Path
 import pytest
 import torch
 
 from dataloaders.kitti_refine import KittiRefineDataset, random_crop
 
-KITTI_ROOT = "/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/kitti/data_scene_flow/training"
-SGM_DIR = "/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/kitti_sgm_raw"
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"  # the datasets folder next to this repo
+
+KITTI_ROOT = str(DATASETS / "kitti/data_scene_flow/training")
+SGM_DIR = str(DATASETS / "kitti_sgm_raw")
 SCENES = [0, 1, 157]
 CROP = (256, 512)
 
