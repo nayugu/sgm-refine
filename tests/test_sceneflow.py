@@ -18,7 +18,9 @@ from dataloaders.sceneflow import (
     split_frames,
 )
 
-ROOT = Path("/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/sceneflow")
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"  # the datasets folder next to this repo
+
+ROOT = DATASETS / "sceneflow"
 
 
 @pytest.fixture

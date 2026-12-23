@@ -6,7 +6,9 @@ from pathlib import Path
 import torch
 
 RUNS = Path("runs")
-PRED = Path("/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/pred")
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"  # the datasets folder next to this repo
+
+PRED = DATASETS / "pred"
 OUT = Path("results")
 
 for run_dir in sorted(RUNS.iterdir()):

@@ -1,9 +1,12 @@
+from pathlib import Path
 import numpy as np
 import pytest
 
 from dataloaders.kitti import load
 
-KITTI_ROOT = "/Users/jellybean/Downloads/neu/_cs/cs5330/project/datasets/kitti/data_scene_flow/training"
+DATASETS = Path(__file__).resolve().parents[2] / "datasets"  # the datasets folder next to this repo
+
+KITTI_ROOT = str(DATASETS / "kitti/data_scene_flow/training")
 SAMPLE = 1
 
 

@@ -1,5 +1,7 @@
 # LURN: Lightweight Uncertainty-Aware Refinement of Semi-Global Matching
 
+**[Project page](https://nayugu.github.io/projects/lurn/)** · **[Report](paper/report/main.pdf)**
+
 <p align="center">
   <img src="paper/figures/pipeline_vertical.svg" alt="LURN model architecture" width="450">
 </p>

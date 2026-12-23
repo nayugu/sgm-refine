@@ -225,3 +225,13 @@ runs/
 
 slurm_logs/
 demo/output/
+
+# Tidy: macOS and LaTeX leftovers
+.DS_Store
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
